@@ -22,9 +22,11 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
+import com.example.duitify.ui.components.LocalizedText as Text
+import com.example.duitify.ui.components.localizedString
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
@@ -40,12 +42,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val Green = Color(0xFF16A36A)
-private val DarkGreen = Color(0xFF087F52)
-private val Background = Color(0xFFF8FAF9)
-private val TextPrimary = Color(0xFF172B23)
-private val TextSecondary = Color(0xFF718078)
-private val ErrorRed = Color(0xFFE05252)
+private val Green: Color @Composable get() = MaterialTheme.colorScheme.primary
+private val DarkGreen: Color @Composable get() = MaterialTheme.colorScheme.secondary
+private val Background: Color @Composable get() = MaterialTheme.colorScheme.background
+private val TextPrimary: Color @Composable get() = MaterialTheme.colorScheme.onSurface
+private val TextSecondary: Color @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
+private val ErrorRed: Color @Composable get() = MaterialTheme.colorScheme.error
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -85,7 +87,7 @@ fun EditProfileScreen(
                     IconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.Default.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = localizedString("Back"),
                             tint = TextPrimary
                         )
                     }
@@ -111,7 +113,7 @@ fun EditProfileScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = Color.White
+                    containerColor = MaterialTheme.colorScheme.surface
                 )
             ) {
                 Column(
@@ -199,7 +201,7 @@ fun EditProfileScreen(
                 if (isLoading) {
                     CircularProgressIndicator(
                         modifier = Modifier.height(20.dp),
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.onPrimary,
                         strokeWidth = 2.dp
                     )
                 } else {

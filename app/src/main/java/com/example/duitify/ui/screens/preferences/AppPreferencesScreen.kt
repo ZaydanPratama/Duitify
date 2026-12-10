@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.SettingsBrightness
@@ -29,7 +30,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
+import com.example.duitify.ui.components.LocalizedText as Text
+import com.example.duitify.ui.components.localizedString
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -37,14 +39,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.duitify.data.preferences.AppLanguage
 import com.example.duitify.data.preferences.AppThemeMode
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppPreferencesScreen(
     themeMode: AppThemeMode,
+    language: AppLanguage,
     notificationsEnabled: Boolean,
     onThemeChange: (AppThemeMode) -> Unit,
+    onLanguageChange: (AppLanguage) -> Unit,
     onNotificationsChange: (Boolean) -> Unit,
     onBack: () -> Unit
 ) {
@@ -64,7 +69,7 @@ fun AppPreferencesScreen(
                     IconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Kembali"
+                            contentDescription = localizedString("Back")
                         )
                     }
                 }
@@ -154,6 +159,60 @@ fun AppPreferencesScreen(
                 }
             }
 
+            // APP LANGUAGE
+            Column(
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = "Language",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = colorScheme.onBackground
+                )
+
+                Text(
+                    text = "Choose the language used throughout Duitify.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colorScheme.onSurfaceVariant
+                )
+
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = colorScheme.surface
+                    ),
+                    elevation = CardDefaults.cardElevation(
+                        defaultElevation = 1.dp
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp)
+                    ) {
+                        LanguageOption(
+                            title = "English",
+                            selected = language == AppLanguage.ENGLISH,
+                            onClick = {
+                                onLanguageChange(AppLanguage.ENGLISH)
+                            }
+                        )
+
+                        HorizontalDivider(
+                            modifier = Modifier.padding(vertical = 8.dp),
+                            color = colorScheme.outlineVariant
+                        )
+
+                        LanguageOption(
+                            title = "Bahasa Indonesia",
+                            selected = language == AppLanguage.INDONESIAN,
+                            onClick = {
+                                onLanguageChange(AppLanguage.INDONESIAN)
+                            }
+                        )
+                    }
+                }
+            }
+
             // NOTIFICATIONS
             Column(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -221,6 +280,42 @@ fun AppPreferencesScreen(
                 modifier = Modifier.padding(horizontal = 4.dp)
             )
         }
+    }
+}
+
+@Composable
+private fun LanguageOption(
+    title: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val colorScheme = MaterialTheme.colorScheme
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Default.Language,
+            contentDescription = null,
+            tint = if (selected) colorScheme.primary else colorScheme.onSurfaceVariant
+        )
+
+        Text(
+            text = title,
+            modifier = Modifier.weight(1f),
+            fontWeight = FontWeight.SemiBold,
+            color = colorScheme.onSurface
+        )
+
+        RadioButton(
+            selected = selected,
+            onClick = onClick
+        )
     }
 }
 

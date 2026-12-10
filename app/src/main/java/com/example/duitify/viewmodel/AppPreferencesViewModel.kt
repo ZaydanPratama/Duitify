@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.duitify.data.preferences.AppPreferencesDataStore
 import com.example.duitify.data.preferences.AppPreferencesState
+import com.example.duitify.data.preferences.AppLanguage
 import com.example.duitify.data.preferences.AppThemeMode
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -31,6 +32,12 @@ class AppPreferencesViewModel(
     fun updateNotifications(enabled: Boolean) {
         viewModelScope.launch {
             preferencesDataStore.updateNotifications(enabled)
+        }
+    }
+
+    fun updateLanguage(language: AppLanguage) {
+        viewModelScope.launch {
+            preferencesDataStore.updateLanguage(language)
         }
     }
 }

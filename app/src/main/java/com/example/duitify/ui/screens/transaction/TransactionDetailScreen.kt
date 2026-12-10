@@ -27,8 +27,10 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Divider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
+import com.example.duitify.ui.components.LocalizedText as Text
+import com.example.duitify.ui.components.localizedString
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -47,15 +49,15 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val PrimaryGreen = Color(0xFF16A36A)
-private val DarkGreen = Color(0xFF087F52)
-private val LightGreen = Color(0xFFD9F5E8)
-private val BackgroundColor = Color(0xFFF8FAF9)
-private val TextPrimary = Color(0xFF172B23)
-private val TextSecondary = Color(0xFF718078)
-private val ExpenseRed = Color(0xFFE05252)
-private val LightRed = Color(0xFFFFE3E3)
-private val BorderColor = Color(0xFFE5ECE8)
+private val PrimaryGreen: Color @Composable get() = MaterialTheme.colorScheme.primary
+private val DarkGreen: Color @Composable get() = MaterialTheme.colorScheme.secondary
+private val LightGreen: Color @Composable get() = MaterialTheme.colorScheme.secondaryContainer
+private val BackgroundColor: Color @Composable get() = MaterialTheme.colorScheme.background
+private val TextPrimary: Color @Composable get() = MaterialTheme.colorScheme.onSurface
+private val TextSecondary: Color @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
+private val ExpenseRed: Color @Composable get() = MaterialTheme.colorScheme.error
+private val LightRed: Color @Composable get() = MaterialTheme.colorScheme.errorContainer
+private val BorderColor: Color @Composable get() = MaterialTheme.colorScheme.outlineVariant
 
 @Composable
 fun TransactionDetailScreen(
@@ -106,11 +108,11 @@ fun TransactionDetailScreen(
                 onClick = onBack,
                 modifier = Modifier
                     .size(44.dp)
-                    .background(Color.White, CircleShape)
+                    .background(MaterialTheme.colorScheme.surface, CircleShape)
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Kembali",
+                    contentDescription = localizedString("Back"),
                     tint = TextPrimary
                 )
             }
@@ -133,7 +135,7 @@ fun TransactionDetailScreen(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(
-                containerColor = Color.White
+                containerColor = MaterialTheme.colorScheme.surface
             ),
             elevation = CardDefaults.cardElevation(
                 defaultElevation = 2.dp
@@ -216,7 +218,7 @@ fun TransactionDetailScreen(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(
-                containerColor = Color.White
+                containerColor = MaterialTheme.colorScheme.surface
             ),
             elevation = CardDefaults.cardElevation(
                 defaultElevation = 1.dp
@@ -229,21 +231,21 @@ fun TransactionDetailScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 TransactionInfoRow(
-                    label = "Kategori",
+                    label = localizedString("Category"),
                     value = transaction.title
                 )
 
                 Divider(color = BorderColor)
 
                 TransactionInfoRow(
-                    label = "Tanggal",
+                    label = localizedString("Date"),
                     value = formatTransactionDate(transaction.date)
                 )
 
                 Divider(color = BorderColor)
 
                 TransactionInfoRow(
-                    label = "Waktu",
+                    label = localizedString("Time"),
                     value = formatTransactionTime(transaction.date)
                 )
 
@@ -369,7 +371,7 @@ fun TransactionDetailScreen(
                     )
                 }
             },
-            containerColor = Color.White,
+            containerColor = MaterialTheme.colorScheme.surface,
             shape = RoundedCornerShape(20.dp)
         )
     }

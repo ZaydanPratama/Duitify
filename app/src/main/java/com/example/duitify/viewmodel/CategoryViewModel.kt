@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 
 class CategoryViewModel(
     private val repository: CategoryRepository
@@ -32,23 +33,52 @@ class CategoryViewModel(
     }
 
     // Menambahkan kategori
-    fun insertCategory(category: CategoryEntity) {
+    fun insertCategory(
+        category: CategoryEntity,
+        onResult: (Result<Long>) -> Unit
+    ) {
         viewModelScope.launch {
-            repository.insertCategory(category)
+            try {
+                onResult(Result.success(repository.insertCategory(category)))
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                onResult(Result.failure(exception))
+            }
         }
     }
 
     // Mengubah kategori
-    fun updateCategory(category: CategoryEntity) {
+    fun updateCategory(
+        category: CategoryEntity,
+        onResult: (Result<Unit>) -> Unit
+    ) {
         viewModelScope.launch {
-            repository.updateCategory(category)
+            try {
+                repository.updateCategory(category)
+                onResult(Result.success(Unit))
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                onResult(Result.failure(exception))
+            }
         }
     }
 
     // Menghapus kategori
-    fun deleteCategory(category: CategoryEntity) {
+    fun deleteCategory(
+        category: CategoryEntity,
+        onResult: (Result<Unit>) -> Unit
+    ) {
         viewModelScope.launch {
-            repository.deleteCategory(category)
+            try {
+                repository.deleteCategory(category)
+                onResult(Result.success(Unit))
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                onResult(Result.failure(exception))
+            }
         }
     }
 }

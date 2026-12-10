@@ -70,18 +70,20 @@ class AccountRepository(
     suspend fun authenticate(
         email: String,
         password: String
-    ): AccountEntity? {
-        val account = accountDao.getAccountByEmail(
-            email.trim().lowercase()
-        ) ?: return null
+    ): Result<AccountEntity?> {
+        return runCatching {
+            val account = accountDao.getAccountByEmail(
+                email.trim().lowercase()
+            ) ?: return@runCatching null
 
-        val isValid = PasswordHasher.verify(
-            password = password,
-            expectedHash = account.passwordHash,
-            saltString = account.passwordSalt
-        )
+            val isValid = PasswordHasher.verify(
+                password = password,
+                expectedHash = account.passwordHash,
+                saltString = account.passwordSalt
+            )
 
-        return if (isValid) account else null
+            if (isValid) account else null
+        }
     }
 
     suspend fun updateProfile(

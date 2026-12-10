@@ -45,14 +45,17 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import com.example.duitify.ui.components.LocalizedText as Text
+import com.example.duitify.ui.components.ThousandsSeparatorVisualTransformation
+import com.example.duitify.ui.components.localizedString
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -65,15 +68,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.duitify.data.local.entity.CategoryEntity
+import com.example.duitify.ui.components.CategoryIconKey
 import com.example.duitify.util.CurrencyFormatter
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.text.DecimalFormat
-import java.text.DecimalFormatSymbols
 import java.util.Locale
 
-private val IncomeGreen = Color(0xFF16A36A)
-private val ExpenseRed = Color(0xFFE05252)
+private val IncomeGreen: Color @Composable get() = MaterialTheme.colorScheme.primary
+private val ExpenseRed: Color @Composable get() = MaterialTheme.colorScheme.error
 
 enum class TransactionType {
     INCOME,
@@ -92,24 +95,14 @@ private data class TransactionCategory(
     val isCustom: Boolean = false
 )
 
-private fun formatAmount(value: String): String {
-    val digits = value.filter { it.isDigit() }
-
-    if (digits.isEmpty()) return ""
-
-    val number = digits.toLongOrNull() ?: return digits
-
-    val symbols = DecimalFormatSymbols.getInstance(
-        Locale.forLanguageTag("id-ID")
-    )
-
-    return DecimalFormat("#,###", symbols).format(number)
-}
-
 @Composable
 fun AddTransactionModal(
     onDismiss: () -> Unit,
     onSave: (TransactionDraft) -> Unit,
+    storedCategories: List<CategoryEntity>,
+    onCreateCategory: (CategoryEntity, (Result<Long>) -> Unit) -> Unit,
+    onUpdateCategory: (CategoryEntity, (Result<Unit>) -> Unit) -> Unit,
+    onDeleteCategory: (CategoryEntity, (Result<Unit>) -> Unit) -> Unit,
     currency: String = "IDR"
 ) {
     var selectedType by remember {
@@ -141,11 +134,11 @@ fun AddTransactionModal(
     }
 
     var editingCategory by remember {
-        mutableStateOf<String?>(null)
+        mutableStateOf<CategoryEntity?>(null)
     }
 
     var pendingDeleteCategory by remember {
-        mutableStateOf<String?>(null)
+        mutableStateOf<CategoryEntity?>(null)
     }
 
     var categoryNameInput by remember {
@@ -153,10 +146,6 @@ fun AddTransactionModal(
     }
 
     val scope = rememberCoroutineScope()
-
-    val customCategories = remember {
-        mutableStateListOf<String>()
-    }
 
     val defaultCategories = when (selectedType) {
         TransactionType.INCOME -> listOf(
@@ -177,9 +166,19 @@ fun AddTransactionModal(
         null -> emptyList()
     }
 
+    val defaultCategoryNames = defaultCategories.map {
+        it.name.lowercase(Locale.ROOT)
+    }
+    val customCategories = storedCategories
+        .filter { category ->
+            category.type == selectedType?.name &&
+                category.name.lowercase(Locale.ROOT) !in defaultCategoryNames
+        }
+        .distinctBy { it.name.lowercase(Locale.ROOT) }
+
     val categories = defaultCategories + customCategories.map {
         TransactionCategory(
-            it,
+            it.name,
             Icons.Outlined.Payments,
             true
         )
@@ -204,7 +203,7 @@ fun AddTransactionModal(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.35f))
+            .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.35f))
             .clickable(
                 enabled = !showDetails &&
                     !showCategoryDialog &&
@@ -233,10 +232,10 @@ fun AddTransactionModal(
                     .padding(horizontal = 24.dp)
                     .clickable { },
                 shape = RoundedCornerShape(24.dp),
-                color = Color.White,
+                color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(
                     1.dp,
-                    Color(0xFF252525)
+                    MaterialTheme.colorScheme.outlineVariant
                 ),
                 shadowElevation = 20.dp
             ) {
@@ -284,7 +283,7 @@ fun AddTransactionModal(
                                 "Add Transaction",
                                 fontSize = 22.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF202020)
+                                color = MaterialTheme.colorScheme.onSurface
                             )
 
                             Spacer(Modifier.height(8.dp))
@@ -292,7 +291,7 @@ fun AddTransactionModal(
                             Text(
                                 "Choose your transaction type",
                                 fontSize = 14.sp,
-                                color = Color.Gray
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
 
                             Spacer(Modifier.height(28.dp))
@@ -372,7 +371,7 @@ fun AddTransactionModal(
                                 },
                                 fontSize = 22.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF202020)
+                                color = MaterialTheme.colorScheme.onSurface
                             )
 
                             Spacer(Modifier.height(8.dp))
@@ -380,31 +379,47 @@ fun AddTransactionModal(
                             Text(
                                 "Enter transaction amount",
                                 fontSize = 14.sp,
-                                color = Color.Gray
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
 
                             Spacer(Modifier.height(20.dp))
 
                             OutlinedTextField(
-                                value = formatAmount(amount),
+                                value = amount,
                                 onValueChange = {
                                     amount = it.filter(Char::isDigit)
                                 },
                                 modifier = Modifier.fillMaxWidth(),
-                                label = {
-                                    Text("Amount")
-                                },
                                 prefix = {
                                     Text(
-                                        "${CurrencyFormatter.getSymbol(currency)} "
+                                        text = "${CurrencyFormatter.getSymbol(currency)} ",
+                                        fontWeight = FontWeight.Bold,
+                                        color = accentColor
                                     )
                                 },
                                 placeholder = {
                                     Text("0")
                                 },
                                 singleLine = true,
+                                visualTransformation =
+                                    ThousandsSeparatorVisualTransformation,
                                 keyboardOptions = KeyboardOptions(
                                     keyboardType = KeyboardType.Number
+                                ),
+                                shape = RoundedCornerShape(16.dp),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedBorderColor = accentColor,
+                                    unfocusedBorderColor =
+                                        MaterialTheme.colorScheme.outlineVariant,
+                                    focusedTextColor =
+                                        MaterialTheme.colorScheme.onSurface,
+                                    unfocusedTextColor =
+                                        MaterialTheme.colorScheme.onSurface,
+                                    cursorColor = accentColor,
+                                    focusedContainerColor =
+                                        MaterialTheme.colorScheme.surface,
+                                    unfocusedContainerColor =
+                                        MaterialTheme.colorScheme.surface
                                 )
                             )
 
@@ -414,7 +429,7 @@ fun AddTransactionModal(
                                 "Category",
                                 fontSize = 19.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF202020)
+                                color = MaterialTheme.colorScheme.onSurface
                             )
 
                             Spacer(Modifier.height(16.dp))
@@ -440,42 +455,41 @@ fun AddTransactionModal(
 
                             // KATEGORI TAMBAHAN
 
-                            if (customCategories.isNotEmpty()) {
+                            customCategories.chunked(3).forEach { categoryRow ->
                                 Spacer(Modifier.height(10.dp))
 
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
-                                    repeat(3) { index ->
-                                        if (index < customCategories.size) {
-                                            val name = customCategories[index]
+                                    categoryRow.forEach { category ->
+                                        CategoryItem(
+                                            category = TransactionCategory(
+                                                category.name,
+                                                Icons.Outlined.Payments,
+                                                true
+                                            ),
+                                            selected =
+                                                selectedCategory == category.name,
+                                            accentColor = accentColor,
+                                            modifier = Modifier.weight(1f),
+                                            onClick = {
+                                                selectedCategory = category.name
+                                            },
+                                            onEdit = {
+                                                editingCategory = category
+                                                categoryNameInput = category.name
+                                                showCategoryDialog = true
+                                            }
+                                        )
+                                    }
 
-                                            CategoryItem(
-                                                category = TransactionCategory(
-                                                    name,
-                                                    Icons.Outlined.Payments,
-                                                    true
-                                                ),
-                                                selected = selectedCategory == name,
-                                                accentColor = accentColor,
-                                                modifier = Modifier.weight(1f),
-                                                onClick = {
-                                                    selectedCategory = name
-                                                },
-                                                onEdit = {
-                                                    editingCategory = name
-                                                    categoryNameInput = name
-                                                    showCategoryDialog = true
-                                                }
-                                            )
-                                        } else {
-                                            Spacer(
-                                                Modifier
-                                                    .weight(1f)
-                                                    .aspectRatio(1f)
-                                            )
-                                        }
+                                    repeat(3 - categoryRow.size) {
+                                        Spacer(
+                                            Modifier
+                                                .weight(1f)
+                                                .aspectRatio(1f)
+                                        )
                                     }
                                 }
                             }
@@ -593,31 +607,48 @@ fun AddTransactionModal(
                     TextButton(
                         onClick = {
                             val newName = categoryNameInput.trim()
-                            val oldName = editingCategory
+                            val oldCategory = editingCategory
+                            val type = selectedType
 
                             val duplicate = categories.any {
                                 it.name.equals(
                                     newName,
                                     ignoreCase = true
-                                ) && it.name != oldName
+                                ) && it.name != oldCategory?.name
                             }
 
-                            if (newName.isNotEmpty() && !duplicate) {
-                                if (oldName == null) {
-                                    customCategories.add(newName)
-                                } else {
-                                    val index = customCategories.indexOf(oldName)
-
-                                    if (index >= 0) {
-                                        customCategories[index] = newName
+                            if (
+                                newName.isNotEmpty() &&
+                                !duplicate &&
+                                type != null
+                            ) {
+                                if (oldCategory == null) {
+                                    onCreateCategory(
+                                        CategoryEntity(
+                                            name = newName,
+                                            type = type.name,
+                                            icon = CategoryIconKey.PAYMENTS
+                                        )
+                                    ) { result ->
+                                        result.onSuccess {
+                                            showCategoryDialog = false
+                                        }
                                     }
-
-                                    if (selectedCategory == oldName) {
-                                        selectedCategory = newName
+                                } else {
+                                    onUpdateCategory(
+                                        oldCategory.copy(name = newName)
+                                    ) { result ->
+                                        result.onSuccess {
+                                            if (
+                                                selectedCategory ==
+                                                oldCategory.name
+                                            ) {
+                                                selectedCategory = newName
+                                            }
+                                            showCategoryDialog = false
+                                        }
                                     }
                                 }
-
-                                showCategoryDialog = false
                             }
                         },
                         enabled = categoryNameInput.isNotBlank()
@@ -677,17 +708,24 @@ fun AddTransactionModal(
                 confirmButton = {
                     TextButton(
                         onClick = {
-                            val name = pendingDeleteCategory
-
-                            if (name != null) {
-                                customCategories.remove(name)
-
-                                if (selectedCategory == name) {
-                                    selectedCategory = ""
+                            val category = pendingDeleteCategory
+                            if (category != null) {
+                                onDeleteCategory(category) { result ->
+                                    result.onSuccess {
+                                        if (
+                                            selectedCategory == category.name
+                                        ) {
+                                            selectedCategory = ""
+                                        }
+                                        pendingDeleteCategory = null
+                                    }
+                                    result.onFailure {
+                                        pendingDeleteCategory = null
+                                    }
                                 }
+                            } else {
+                                pendingDeleteCategory = null
                             }
-
-                            pendingDeleteCategory = null
                         }
                     ) {
                         Text("Ya")
@@ -722,13 +760,21 @@ private fun TransactionTypeButton(
     ) IncomeGreen else ExpenseRed
 
     val backgroundColor by animateColorAsState(
-        targetValue = if (isSelected) selectedColor else Color.White,
+        targetValue = if (isSelected) selectedColor else MaterialTheme.colorScheme.surface,
         animationSpec = tween(350),
         label = "transactionBackground"
     )
 
     val contentColor by animateColorAsState(
-        targetValue = if (isSelected) Color.White else Color.Black,
+        targetValue = if (isSelected) {
+            if (type == TransactionType.INCOME) {
+                MaterialTheme.colorScheme.onPrimary
+            } else {
+                MaterialTheme.colorScheme.onError
+            }
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        },
         animationSpec = tween(350),
         label = "transactionContent"
     )
@@ -741,7 +787,7 @@ private fun TransactionTypeButton(
         color = backgroundColor,
         border = BorderStroke(
             1.5.dp,
-            if (isSelected) selectedColor else Color.Black
+            if (isSelected) selectedColor else MaterialTheme.colorScheme.outlineVariant
         )
     ) {
         Column(
@@ -801,10 +847,10 @@ private fun CategoryItem(
             .aspectRatio(1f)
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(14.dp),
-        color = if (selected) accentColor else Color.White,
+        color = if (selected) accentColor else MaterialTheme.colorScheme.surface,
         border = BorderStroke(
             1.dp,
-            if (selected) accentColor else Color(0xFFDDDDDD)
+            if (selected) accentColor else MaterialTheme.colorScheme.outlineVariant
         )
     ) {
         Box {
@@ -819,7 +865,11 @@ private fun CategoryItem(
                     category.icon,
                     contentDescription = null,
                     modifier = Modifier.size(30.dp),
-                    tint = if (selected) Color.White else Color(0xFF333333)
+                    tint = if (selected) {
+                        MaterialTheme.colorScheme.onPrimary
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    }
                 )
 
                 Spacer(Modifier.height(10.dp))
@@ -828,7 +878,11 @@ private fun CategoryItem(
                     category.name,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
-                    color = if (selected) Color.White else Color(0xFF333333),
+                    color = if (selected) {
+                        MaterialTheme.colorScheme.onPrimary
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
                     maxLines = 2
                 )
             }
@@ -842,9 +896,13 @@ private fun CategoryItem(
                 ) {
                     Icon(
                         Icons.Outlined.Edit,
-                        contentDescription = "Edit kategori",
+                        contentDescription = localizedString("Edit Category"),
                         modifier = Modifier.size(16.dp),
-                        tint = if (selected) Color.White else Color.DarkGray
+                        tint = if (selected) {
+                            MaterialTheme.colorScheme.onPrimary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
                     )
                 }
             }

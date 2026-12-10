@@ -27,10 +27,13 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import com.example.duitify.ui.components.LocalizedText as Text
+import com.example.duitify.ui.components.ThousandsSeparatorVisualTransformation
+import com.example.duitify.ui.components.localizedString
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,15 +49,15 @@ import androidx.compose.ui.unit.sp
 import com.example.duitify.data.local.entity.TransactionEntity
 import com.example.duitify.util.CurrencyFormatter
 
-private val PrimaryGreen = Color(0xFF16A36A)
-private val DarkGreen = Color(0xFF087F52)
-private val LightGreen = Color(0xFFD9F5E8)
-private val BackgroundColor = Color(0xFFF8FAF9)
-private val TextPrimary = Color(0xFF172B23)
-private val TextSecondary = Color(0xFF718078)
-private val ExpenseRed = Color(0xFFE05252)
-private val LightRed = Color(0xFFFFE3E3)
-private val BorderColor = Color(0xFFE5ECE8)
+private val PrimaryGreen: Color @Composable get() = MaterialTheme.colorScheme.primary
+private val DarkGreen: Color @Composable get() = MaterialTheme.colorScheme.secondary
+private val LightGreen: Color @Composable get() = MaterialTheme.colorScheme.secondaryContainer
+private val BackgroundColor: Color @Composable get() = MaterialTheme.colorScheme.background
+private val TextPrimary: Color @Composable get() = MaterialTheme.colorScheme.onSurface
+private val TextSecondary: Color @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
+private val ExpenseRed: Color @Composable get() = MaterialTheme.colorScheme.error
+private val LightRed: Color @Composable get() = MaterialTheme.colorScheme.errorContainer
+private val BorderColor: Color @Composable get() = MaterialTheme.colorScheme.outlineVariant
 
 data class EditTransactionDraft(
     val amount: Long,
@@ -142,7 +145,7 @@ fun EditTransactionScreen(
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Kembali",
+                    contentDescription = localizedString("Back"),
                     tint = TextPrimary
                 )
             }
@@ -220,12 +223,11 @@ fun EditTransactionScreen(
             OutlinedTextField(
                 value = amountText,
                 onValueChange = { value ->
-                    if (value.all { it.isDigit() }) {
-                        amountText = value
-                        errorMessage = null
-                    }
+                    amountText = value.filter(Char::isDigit)
+                    errorMessage = null
                 },
                 modifier = Modifier.fillMaxWidth(),
+                visualTransformation = ThousandsSeparatorVisualTransformation,
                 placeholder = {
                     Text("Masukkan nominal")
                 },
@@ -267,7 +269,7 @@ fun EditTransactionScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(
-                            Color.White,
+                            MaterialTheme.colorScheme.surface,
                             RoundedCornerShape(14.dp)
                         )
                         .padding(16.dp)
@@ -428,7 +430,7 @@ private fun TypeSelectionCard(
             containerColor = if (selected) {
                 selectedColor.copy(alpha = 0.10f)
             } else {
-                Color.White
+                MaterialTheme.colorScheme.surface
             }
         ),
         border = BorderStroke(
@@ -466,7 +468,7 @@ private fun CategorySelectionChip(
             onClick()
         },
         shape = RoundedCornerShape(50),
-        color = if (selected) selectedBackground else Color.White,
+        color = if (selected) selectedBackground else MaterialTheme.colorScheme.surface,
         border = BorderStroke(
             width = 1.dp,
             color = if (selected) selectedColor else BorderColor

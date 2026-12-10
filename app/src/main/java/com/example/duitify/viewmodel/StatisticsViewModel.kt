@@ -8,6 +8,9 @@ import com.example.duitify.data.local.model.CategoryTransactionSummary
 import com.example.duitify.data.local.model.MonthlyTransactionSummary
 import com.example.duitify.data.repository.CategoryRepository
 import com.example.duitify.data.repository.TransactionRepository
+import com.example.duitify.util.MonthDateRange
+import com.example.duitify.util.currentMonthRangeAt
+import com.example.duitify.util.localDayStartFlow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -17,6 +20,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import java.util.Calendar
 import java.util.Locale
 
@@ -153,15 +157,27 @@ class StatisticsViewModel(
     private val allTransactions =
         transactionRepository.getAllTransactions()
 
+    private val currentMonthRange: StateFlow<MonthDateRange> =
+        localDayStartFlow()
+            .map { dayStart -> currentMonthRangeAt(dayStart) }
+            .distinctUntilChanged()
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5_000),
+                initialValue = currentMonthRangeAt(System.currentTimeMillis())
+            )
+
     val monthlySummaries: StateFlow<List<MonthlyTransactionSummary>> =
         combine(
             monthlySummarySource,
-            allTransactions
-        ) { summaries, transactions ->
+            allTransactions,
+            currentMonthRange
+        ) { summaries, transactions, monthRange ->
 
             fillMissingMonths(
                 summaries = summaries,
-                transactions = transactions
+                transactions = transactions,
+                currentMonthStart = monthRange.startMillis
             )
 
         }.stateIn(
@@ -266,7 +282,8 @@ class StatisticsViewModel(
 
     private fun fillMissingMonths(
         summaries: List<MonthlyTransactionSummary>,
-        transactions: List<TransactionEntity>
+        transactions: List<TransactionEntity>,
+        currentMonthStart: Long
     ): List<MonthlyTransactionSummary> {
 
         if (transactions.isEmpty()) {
@@ -285,11 +302,9 @@ class StatisticsViewModel(
             set(Calendar.MILLISECOND, 0)
         }
 
-        val currentCalendar = Calendar.getInstance()
-
         val endCalendar = Calendar.getInstance().apply {
             timeInMillis = maxOf(
-                currentCalendar.timeInMillis,
+                currentMonthStart,
                 lastTransaction
             )
             set(Calendar.DAY_OF_MONTH, 1)

@@ -27,8 +27,10 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import com.example.duitify.ui.components.LocalizedText as Text
+import com.example.duitify.ui.components.localizedString
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,14 +43,14 @@ import com.example.duitify.util.CurrencyFormatter
 import com.example.duitify.viewmodel.MonthlyReportUiState
 import java.util.Locale
 
-private val ReportGreen = Color(0xFF16A36A)
-private val ReportDarkGreen = Color(0xFF087F52)
-private val ReportLightGreen = Color(0xFFD9F5E8)
-private val ReportBackground = Color(0xFFF8FAF9)
-private val ReportText = Color(0xFF172B23)
-private val ReportSecondary = Color(0xFF718078)
-private val ReportRed = Color(0xFFE05252)
-private val ReportLightRed = Color(0xFFFFE3E3)
+private val ReportGreen: Color @Composable get() = MaterialTheme.colorScheme.primary
+private val ReportDarkGreen: Color @Composable get() = MaterialTheme.colorScheme.secondary
+private val ReportLightGreen: Color @Composable get() = MaterialTheme.colorScheme.secondaryContainer
+private val ReportBackground: Color @Composable get() = MaterialTheme.colorScheme.background
+private val ReportText: Color @Composable get() = MaterialTheme.colorScheme.onSurface
+private val ReportSecondary: Color @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
+private val ReportRed: Color @Composable get() = MaterialTheme.colorScheme.error
+private val ReportLightRed: Color @Composable get() = MaterialTheme.colorScheme.errorContainer
 
 @Composable
 fun MonthlyReportScreen(
@@ -74,7 +76,7 @@ fun MonthlyReportScreen(
             IconButton(onClick = onBack) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Kembali",
+                    contentDescription = localizedString("Back"),
                     tint = ReportText
                 )
             }
@@ -102,7 +104,7 @@ fun MonthlyReportScreen(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
             colors = CardDefaults.cardColors(
-                containerColor = Color.White
+                containerColor = MaterialTheme.colorScheme.surface
             ),
             elevation = CardDefaults.cardElevation(1.dp)
         ) {
@@ -116,7 +118,7 @@ fun MonthlyReportScreen(
                 IconButton(onClick = onPreviousMonth) {
                     Icon(
                         imageVector = Icons.Default.ChevronLeft,
-                        contentDescription = "Bulan sebelumnya",
+                        contentDescription = localizedString("Previous month"),
                         tint = ReportText
                     )
                 }
@@ -144,7 +146,7 @@ fun MonthlyReportScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Default.ChevronRight,
-                        contentDescription = "Bulan berikutnya",
+                        contentDescription = localizedString("Next month"),
                         tint = if (canGoNext) {
                             ReportText
                         } else {
@@ -172,7 +174,7 @@ fun MonthlyReportScreen(
             ) {
                 Text(
                     text = "Net Balance",
-                    color = Color.White.copy(alpha = 0.8f),
+                    color = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.8f),
                     fontSize = 13.sp
                 )
 
@@ -180,7 +182,7 @@ fun MonthlyReportScreen(
 
                 Text(
                     text = CurrencyFormatter.format(report.balance, currency),
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onSecondary,
                     fontSize = 29.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -190,7 +192,7 @@ fun MonthlyReportScreen(
                 Box(
                     modifier = Modifier
                         .background(
-                            Color.White.copy(alpha = 0.15f),
+                            MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.15f),
                             RoundedCornerShape(12.dp)
                         )
                         .padding(horizontal = 12.dp, vertical = 8.dp)
@@ -206,7 +208,7 @@ fun MonthlyReportScreen(
                             else ->
                                 "Pemasukan dan pengeluaran seimbang"
                         },
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.onSecondary,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Medium
                     )
@@ -245,7 +247,7 @@ fun MonthlyReportScreen(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
             colors = CardDefaults.cardColors(
-                containerColor = Color.White
+                containerColor = MaterialTheme.colorScheme.surface
             )
         ) {
             Row(
@@ -281,7 +283,7 @@ fun MonthlyReportScreen(
                         modifier = Modifier.padding(13.dp),
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        color = ReportDarkGreen
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
                     )
                 }
             }
@@ -301,7 +303,7 @@ fun MonthlyReportScreen(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(
-                containerColor = Color.White
+                containerColor = MaterialTheme.colorScheme.surface
             )
         ) {
             Column(
@@ -333,7 +335,7 @@ fun MonthlyReportScreen(
                     current = report.balance,
                     previous = report.previousBalance,
                     positiveIsGood = true,
-                    color = ReportDarkGreen,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
                     currency = currency
                 )
             }
@@ -353,7 +355,7 @@ fun MonthlyReportScreen(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(
-                containerColor = Color.White
+                containerColor = MaterialTheme.colorScheme.surface
             )
         ) {
             val topCategory = report.topExpenseCategory
@@ -402,7 +404,7 @@ fun MonthlyReportScreen(
                                 modifier = Modifier
                                     .padding(12.dp)
                                     .size(24.dp),
-                                tint = ReportDarkGreen
+                                tint = MaterialTheme.colorScheme.onSecondaryContainer
                             )
                         }
 
@@ -445,7 +447,7 @@ fun MonthlyReportScreen(
                             .fillMaxWidth()
                             .height(9.dp)
                             .background(
-                                Color(0xFFE8EFEA),
+                                MaterialTheme.colorScheme.surfaceVariant,
                                 CircleShape
                             )
                     ) {
@@ -501,7 +503,7 @@ private fun SummaryCard(
         modifier = modifier,
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
-            containerColor = Color.White
+            containerColor = MaterialTheme.colorScheme.surface
         )
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -639,7 +641,7 @@ private fun FinancialInsightCard(
                 title = "Belum ada aktivitas keuangan",
                 description = "Mulai catat pemasukan dan pengeluaranmu untuk mendapatkan insight keuangan bulanan.",
                 iconColor = ReportSecondary,
-                backgroundColor = Color(0xFFF0F2F1)
+                backgroundColor = MaterialTheme.colorScheme.surfaceVariant
             )
         }
 
@@ -647,7 +649,7 @@ private fun FinancialInsightCard(
             FinancialInsightContent(
                 title = "Your finances look healthy!",
                 description = "Pemasukanmu lebih besar daripada pengeluaran bulan ini. Pertahankan kebiasaan mengelola keuangan yang baik.",
-                iconColor = ReportDarkGreen,
+                iconColor = MaterialTheme.colorScheme.onSecondaryContainer,
                 backgroundColor = ReportLightGreen
             )
         }
@@ -665,7 +667,7 @@ private fun FinancialInsightCard(
             FinancialInsightContent(
                 title = "Your finances are balanced",
                 description = "Total pemasukan dan pengeluaranmu sama pada bulan ini. Tetap pantau arus keuanganmu.",
-                iconColor = ReportDarkGreen,
+                iconColor = MaterialTheme.colorScheme.onSecondaryContainer,
                 backgroundColor = ReportLightGreen
             )
         }

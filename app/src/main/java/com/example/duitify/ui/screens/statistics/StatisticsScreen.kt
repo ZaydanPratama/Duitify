@@ -25,10 +25,12 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import com.example.duitify.ui.components.LocalizedText as Text
+import com.example.duitify.ui.components.localizedString
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,17 +59,17 @@ import java.util.Date
 import java.util.Locale
 
 // DUITIFY COLOR PALETTE
-private val PrimaryGreen = Color(0xFF16A36A)
-private val DarkGreen = Color(0xFF087F52)
-private val LightGreen = Color(0xFFD9F5E8)
-private val BackgroundColor = Color(0xFFF8FAF9)
-private val TextPrimary = Color(0xFF172B23)
-private val TextSecondary = Color(0xFF718078)
-private val AccentYellow = Color(0xFFFFD166)
-private val ExpenseRed = Color(0xFFE05252)
-private val LightRed = Color(0xFFFFE3E3)
-private val BorderColor = Color(0xFFE5ECE8)
-private val NeutralColor = Color(0xFFE8ECEA)
+private val PrimaryGreen: Color @Composable get() = MaterialTheme.colorScheme.primary
+private val DarkGreen: Color @Composable get() = MaterialTheme.colorScheme.secondary
+private val LightGreen: Color @Composable get() = MaterialTheme.colorScheme.secondaryContainer
+private val BackgroundColor: Color @Composable get() = MaterialTheme.colorScheme.background
+private val TextPrimary: Color @Composable get() = MaterialTheme.colorScheme.onSurface
+private val TextSecondary: Color @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
+private val AccentYellow: Color @Composable get() = MaterialTheme.colorScheme.tertiary
+private val ExpenseRed: Color @Composable get() = MaterialTheme.colorScheme.error
+private val LightRed: Color @Composable get() = MaterialTheme.colorScheme.errorContainer
+private val BorderColor: Color @Composable get() = MaterialTheme.colorScheme.outlineVariant
+private val NeutralColor: Color @Composable get() = MaterialTheme.colorScheme.surfaceVariant
 
 // CATEGORY COLORS
 private val CategoryColors = listOf(
@@ -161,7 +163,7 @@ fun StatisticsScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(22.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = Color.White
+                    containerColor = MaterialTheme.colorScheme.surface
                 ),
                 elevation = CardDefaults.cardElevation(
                     defaultElevation = 2.dp
@@ -233,7 +235,7 @@ fun StatisticsScreen(
                 },
             shape = RoundedCornerShape(18.dp),
             colors = CardDefaults.cardColors(
-                containerColor = Color.White
+                containerColor = MaterialTheme.colorScheme.surface
             ),
             elevation = CardDefaults.cardElevation(
                 defaultElevation = 2.dp
@@ -327,15 +329,15 @@ fun StatisticsScreen(
                 leadingIcon = {
                     androidx.compose.material3.Icon(
                         imageVector = Icons.Outlined.Search,
-                        contentDescription = "Cari",
+                        contentDescription = localizedString("Search"),
                         tint = TextSecondary
                     )
                 },
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = PrimaryGreen,
                     unfocusedBorderColor = BorderColor,
-                    focusedContainerColor = Color.White,
-                    unfocusedContainerColor = Color.White
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface
                 )
             )
 
@@ -344,7 +346,7 @@ fun StatisticsScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 StatisticsTypeChip(
-                    label = "Semua",
+                    label = localizedString("All"),
                     selected = filter.type == null,
                     modifier = Modifier.weight(1f)
                 ) {
@@ -352,7 +354,7 @@ fun StatisticsScreen(
                 }
 
                 StatisticsTypeChip(
-                    label = "Masuk",
+                    label = localizedString("Masuk"),
                     selected = filter.type == "INCOME",
                     modifier = Modifier.weight(1f)
                 ) {
@@ -360,7 +362,7 @@ fun StatisticsScreen(
                 }
 
                 StatisticsTypeChip(
-                    label = "Keluar",
+                    label = localizedString("Keluar"),
                     selected = filter.type == "EXPENSE",
                     modifier = Modifier.weight(1f)
                 ) {
@@ -449,27 +451,27 @@ private fun StatisticsSummaryCard(
             Text(
                 text = "Ringkasan Keuangan",
                 fontSize = 14.sp,
-                color = LightGreen
+                color = MaterialTheme.colorScheme.onSecondary
             )
 
             Text(
                 text = CurrencyFormatter.format(summary.balance, currency),
                 fontSize = 26.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.White
+                color = MaterialTheme.colorScheme.onSecondary
             )
 
             Text(
                 text = "Selisih pemasukan dan pengeluaran",
                 fontSize = 11.sp,
-                color = LightGreen
+                color = MaterialTheme.colorScheme.onSecondary
             )
 
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(1.dp)
-                    .background(Color(0x44FFFFFF))
+                    .background(MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.27f))
             )
 
             Row(
@@ -479,7 +481,7 @@ private fun StatisticsSummaryCard(
                 SummaryAmount(
                     title = "↑ Pemasukan",
                     amount = summary.totalIncome,
-                    color = LightGreen,
+                    color = MaterialTheme.colorScheme.onSecondary,
                     currency = currency
                 )
 
@@ -494,7 +496,7 @@ private fun StatisticsSummaryCard(
             Text(
                 text = "${summary.transactionCount} transaksi tercatat",
                 fontSize = 11.sp,
-                color = LightGreen
+                color = MaterialTheme.colorScheme.onSecondary
             )
         }
     }
@@ -513,7 +515,7 @@ private fun SummaryAmount(
         Text(
             text = title,
             fontSize = 11.sp,
-            color = LightGreen
+            color = MaterialTheme.colorScheme.onSecondary
         )
 
         Text(
@@ -547,7 +549,7 @@ private fun GraphSelector(
                 color = if (selectedGraph == option.type) {
                     PrimaryGreen
                 } else {
-                    Color.White
+                    MaterialTheme.colorScheme.surface
                 },
                 border = if (selectedGraph == option.type) {
                     null
@@ -561,7 +563,7 @@ private fun GraphSelector(
                         fontSize = 10.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = if (selectedGraph == option.type) {
-                            Color.White
+                            MaterialTheme.colorScheme.onPrimary
                         } else {
                             TextSecondary
                         }
@@ -595,6 +597,9 @@ private fun MonthlyBarChart(
     val maxValue = visibleSummaries.maxOfOrNull {
         maxOf(it.totalIncome, it.totalExpense)
     }?.coerceAtLeast(1L) ?: 1L
+    val gridColor = BorderColor
+    val incomeColor = PrimaryGreen
+    val expenseColor = AccentYellow
 
     Column(
         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -612,7 +617,7 @@ private fun MonthlyBarChart(
             for (i in 0..3) {
                 val y = chartHeight * i / 3f
                 drawLine(
-                    color = BorderColor,
+                    color = gridColor,
                     start = Offset(0f, y),
                     end = Offset(chartWidth, y),
                     strokeWidth = 1.dp.toPx()
@@ -631,7 +636,7 @@ private fun MonthlyBarChart(
                         (chartHeight * 0.85f)
 
                 drawRoundRect(
-                    color = PrimaryGreen,
+                    color = incomeColor,
                     topLeft = Offset(
                         centerX - barWidth - 2.dp.toPx(),
                         chartHeight - incomeHeight
@@ -646,7 +651,7 @@ private fun MonthlyBarChart(
                 )
 
                 drawRoundRect(
-                    color = AccentYellow,
+                    color = expenseColor,
                     topLeft = Offset(
                         centerX + 2.dp.toPx(),
                         chartHeight - expenseHeight
@@ -815,9 +820,9 @@ private fun MonthlyHeatmap(
 
                     val cellColor = when {
                         item.totalExpense <= 0L -> NeutralColor
-                        intensity < 0.25f -> Color(0xFFC9EEDB)
-                        intensity < 0.50f -> Color(0xFF91DDB5)
-                        intensity < 0.75f -> Color(0xFF45BE83)
+                        intensity < 0.25f -> MaterialTheme.colorScheme.secondaryContainer
+                        intensity < 0.50f -> MaterialTheme.colorScheme.secondary
+                        intensity < 0.75f -> MaterialTheme.colorScheme.primary
                         else -> DarkGreen
                     }
 
@@ -836,10 +841,10 @@ private fun MonthlyHeatmap(
                             text = formatMonthShort(item.monthKey),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (intensity >= 0.75f) {
-                                Color.White
-                            } else {
-                                TextPrimary
+                            color = when {
+                                intensity >= 0.75f -> MaterialTheme.colorScheme.onSecondary
+                                intensity >= 0.50f -> MaterialTheme.colorScheme.onSecondary
+                                else -> MaterialTheme.colorScheme.onSecondaryContainer
                             }
                         )
 
@@ -849,10 +854,10 @@ private fun MonthlyHeatmap(
                                 currency
                             ),
                             fontSize = 9.sp,
-                            color = if (intensity >= 0.75f) {
-                                Color.White
-                            } else {
-                                TextSecondary
+                            color = when {
+                                intensity >= 0.75f -> MaterialTheme.colorScheme.onSecondary
+                                intensity >= 0.50f -> MaterialTheme.colorScheme.onSecondary
+                                else -> MaterialTheme.colorScheme.onSecondaryContainer
                             }
                         )
                     }
@@ -877,9 +882,9 @@ private fun MonthlyHeatmap(
 
             listOf(
                 NeutralColor,
-                Color(0xFFC9EEDB),
-                Color(0xFF91DDB5),
-                Color(0xFF45BE83),
+                MaterialTheme.colorScheme.secondaryContainer,
+                MaterialTheme.colorScheme.secondary,
+                MaterialTheme.colorScheme.primary,
                 DarkGreen
             ).forEach { color ->
                 Box(
@@ -936,7 +941,7 @@ private fun StatisticsTypeChip(
         onClick = onClick,
         modifier = modifier.height(39.dp),
         shape = RoundedCornerShape(12.dp),
-        color = if (selected) PrimaryGreen else Color.White,
+        color = if (selected) PrimaryGreen else MaterialTheme.colorScheme.surface,
         border = if (selected) null else BorderStroke(1.dp, BorderColor)
     ) {
         Box(contentAlignment = Alignment.Center) {
@@ -944,7 +949,11 @@ private fun StatisticsTypeChip(
                 text = label,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = if (selected) Color.White else TextSecondary
+                color = if (selected) {
+                    MaterialTheme.colorScheme.onPrimary
+                } else {
+                    TextSecondary
+                }
             )
         }
     }
@@ -971,7 +980,7 @@ private fun CategoryDropdown(
                 .height(42.dp)
                 .clickable { expanded = true },
             shape = RoundedCornerShape(12.dp),
-            color = Color.White,
+            color = MaterialTheme.colorScheme.surface,
             border = BorderStroke(1.dp, BorderColor)
         ) {
             Box(
@@ -1033,7 +1042,7 @@ private fun MonthDropdown(
                 .height(42.dp)
                 .clickable { expanded = true },
             shape = RoundedCornerShape(12.dp),
-            color = Color.White,
+            color = MaterialTheme.colorScheme.surface,
             border = BorderStroke(1.dp, BorderColor)
         ) {
             Box(
@@ -1091,7 +1100,7 @@ private fun StatisticsTransactionItem(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(17.dp),
         colors = CardDefaults.cardColors(
-            containerColor = Color.White
+            containerColor = MaterialTheme.colorScheme.surface
         ),
         elevation = CardDefaults.cardElevation(
             defaultElevation = 1.dp

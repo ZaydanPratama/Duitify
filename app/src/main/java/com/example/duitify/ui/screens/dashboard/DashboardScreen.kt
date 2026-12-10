@@ -19,7 +19,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
+import com.example.duitify.ui.components.LocalizedText as Text
+import com.example.duitify.ui.components.localizedString
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,20 +35,25 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.duitify.data.local.entity.TransactionEntity
+import com.example.duitify.data.local.model.CategoryTransactionSummary
 import com.example.duitify.util.CurrencyFormatter
+import com.example.duitify.viewmodel.DailyCashFlow
+import com.example.duitify.viewmodel.DashboardMonthSummary
 
 // Duitify Color Palette
-private val PrimaryGreen = Color(0xFF16A36A)
-private val DarkGreen = Color(0xFF087F52)
-private val LightGreen = Color(0xFFD9F5E8)
-private val BackgroundColor = Color(0xFFF8FAF9)
-private val TextPrimary = Color(0xFF172B23)
-private val TextSecondary = Color(0xFF718078)
-private val AccentYellow = Color(0xFFFFD166)
-private val ExpenseRed = Color(0xFFE05252)
-private val LightRed = Color(0xFFFFE3E3)
+private val PrimaryGreen: Color @Composable get() = MaterialTheme.colorScheme.primary
+private val DarkGreen: Color @Composable get() = MaterialTheme.colorScheme.secondary
+private val LightGreen: Color @Composable get() = MaterialTheme.colorScheme.secondaryContainer
+private val BackgroundColor: Color @Composable get() = MaterialTheme.colorScheme.background
+private val TextPrimary: Color @Composable get() = MaterialTheme.colorScheme.onSurface
+private val TextSecondary: Color @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
+private val AccentYellow: Color @Composable get() = MaterialTheme.colorScheme.tertiary
+private val ExpenseRed: Color @Composable get() = MaterialTheme.colorScheme.error
+private val LightRed: Color @Composable get() = MaterialTheme.colorScheme.errorContainer
 
 @Composable
 fun DashboardScreen(
@@ -54,7 +61,15 @@ fun DashboardScreen(
     monthlyExpense: Long,
     allTimeIncome: Long,
     allTimeExpense: Long,
-    currency: String = "IDR"
+    currency: String = "IDR",
+    userName: String,
+    recentTransactions: List<TransactionEntity>,
+    weeklyCashFlow: List<DailyCashFlow>,
+    dashboardMonthSummary: DashboardMonthSummary,
+    onHistoryClick: () -> Unit,
+    onCategoriesClick: () -> Unit,
+    onStatisticsClick: () -> Unit,
+    onMonthlyReportClick: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -65,32 +80,47 @@ fun DashboardScreen(
             .padding(top = 52.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(22.dp)
     ) {
-        DashboardHeader()
+        DashboardHeader(userName)
 
         FinancialOverviewCard(
             monthlyIncome = monthlyIncome,
             monthlyExpense = monthlyExpense,
             allTimeIncome = allTimeIncome,
             allTimeExpense = allTimeExpense,
-            currency = currency
+            currency = currency,
+            weeklyCashFlow = weeklyCashFlow,
+            onHistoryClick = onHistoryClick,
+            onStatisticsClick = onStatisticsClick
+        )
+
+        DashboardSummarySections(
+            currency = currency,
+            recentTransactions = recentTransactions,
+            topExpenseCategory = dashboardMonthSummary.topExpenseCategory,
+            monthlyTransactionCount = dashboardMonthSummary.transactionCount,
+            monthlyBalance = dashboardMonthSummary.balance,
+            onHistoryClick = onHistoryClick,
+            onCategoriesClick = onCategoriesClick,
+            onStatisticsClick = onStatisticsClick,
+            onMonthlyReportClick = onMonthlyReportClick
         )
     }
 }
 
 // HEADER
 @Composable
-private fun DashboardHeader() {
+private fun DashboardHeader(userName: String) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(
+            modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Text(
-                text = "Good Morning,",
-                fontSize = 14.sp,
+                text = "Hi, $userName",
+                fontSize = 16.sp,
                 color = TextSecondary
             )
 
@@ -98,12 +128,15 @@ private fun DashboardHeader() {
                 text = "Welcome to Duitify!",
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
-                color = TextPrimary
+                color = TextPrimary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
         }
 
         Box(
             modifier = Modifier
+                .padding(start = 8.dp)
                 .size(44.dp)
                 .background(LightGreen, CircleShape),
             contentAlignment = Alignment.Center
@@ -112,7 +145,7 @@ private fun DashboardHeader() {
                 text = "D",
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
-                color = DarkGreen
+                color = MaterialTheme.colorScheme.onSecondaryContainer
             )
         }
     }
@@ -125,7 +158,10 @@ private fun FinancialOverviewCard(
     monthlyExpense: Long,
     allTimeIncome: Long,
     allTimeExpense: Long,
-    currency: String
+    currency: String,
+    weeklyCashFlow: List<DailyCashFlow>,
+    onHistoryClick: () -> Unit,
+    onStatisticsClick: () -> Unit
 ) {
     val totalBalance = allTimeIncome - allTimeExpense
 
@@ -141,14 +177,14 @@ private fun FinancialOverviewCard(
     }
 
     val statusColor = when {
-        !hasMonthlyData -> Color(0xFFE8ECEA)
+        !hasMonthlyData -> MaterialTheme.colorScheme.surfaceVariant
         isHemat -> LightGreen
         else -> LightRed
     }
 
     val statusTextColor = when {
         !hasMonthlyData -> TextSecondary
-        isHemat -> DarkGreen
+        isHemat -> MaterialTheme.colorScheme.onSecondaryContainer
         else -> ExpenseRed
     }
 
@@ -206,14 +242,14 @@ private fun FinancialOverviewCard(
                     Text(
                         text = "Total Saldo",
                         fontSize = 14.sp,
-                        color = LightGreen
+                        color = MaterialTheme.colorScheme.onSecondary
                     )
 
                     Text(
                         text = totalBalanceFormatted,
                         fontSize = 28.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = MaterialTheme.colorScheme.onSecondary
                     )
                 }
 
@@ -247,7 +283,7 @@ private fun FinancialOverviewCard(
                     Text(
                         text = "Lihat alasan",
                         fontSize = 10.sp,
-                        color = LightGreen
+                        color = MaterialTheme.colorScheme.onSecondary
                     )
                 }
             }
@@ -257,7 +293,7 @@ private fun FinancialOverviewCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(
-                            color = Color(0x22FFFFFF),
+                            color = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.13f),
                             shape = RoundedCornerShape(14.dp)
                         )
                         .padding(14.dp),
@@ -267,13 +303,13 @@ private fun FinancialOverviewCard(
                         text = "Mengapa kamu $statusTitle?",
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = MaterialTheme.colorScheme.onSecondary
                     )
 
                     Text(
                         text = statusReason,
                         fontSize = 12.sp,
-                        color = LightGreen,
+                        color = MaterialTheme.colorScheme.onSecondary,
                         lineHeight = 18.sp
                     )
                 }
@@ -283,48 +319,63 @@ private fun FinancialOverviewCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(1.dp)
-                    .background(Color(0x44FFFFFF))
+                    .background(MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.27f))
             )
 
             Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onStatisticsClick),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Text(
-                    text = "Grafik Arus Keuangan",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
-
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(18.dp)
                 ) {
                     ChartLegend(
-                        color = LightGreen,
-                        label = "Pemasukan"
+                        color = MaterialTheme.colorScheme.onSecondary,
+                        label = localizedString("Income")
                     )
 
                     ChartLegend(
                         color = AccentYellow,
-                        label = "Pengeluaran"
+                        label = localizedString("Expense")
                     )
                 }
 
-                CashFlowChart()
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Grafik Arus Keuangan",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSecondary
+                    )
+
+                    Text(
+                        text = "7 days · See all →",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSecondary
+                    )
+                }
+
+                CashFlowChart(
+                    dailyCashFlow = weeklyCashFlow
+                )
             }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                listOf(
-                    "Sen", "Sel", "Rab", "Kam",
-                    "Jum", "Sab", "Min"
-                ).forEach { day ->
+                weeklyCashFlow.forEach { day ->
                     Text(
-                        text = day,
+                        text = day.dayLabel,
                         fontSize = 11.sp,
-                        color = LightGreen
+                        color = MaterialTheme.colorScheme.onSecondary
                     )
                 }
             }
@@ -333,7 +384,7 @@ private fun FinancialOverviewCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(1.dp)
-                    .background(Color(0x44FFFFFF))
+                    .background(MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.27f))
             )
 
             Row(
@@ -342,12 +393,14 @@ private fun FinancialOverviewCard(
             ) {
                 FinancialAmount(
                     title = "↑ Pemasukan",
-                    amount = totalIncomeFormatted
+                    amount = totalIncomeFormatted,
+                    onClick = onHistoryClick
                 )
 
                 FinancialAmount(
                     title = "↓ Pengeluaran",
-                    amount = totalExpenseFormatted
+                    amount = totalExpenseFormatted,
+                    onClick = onHistoryClick
                 )
             }
         }
@@ -356,7 +409,13 @@ private fun FinancialOverviewCard(
 
 // CASH FLOW CHART
 @Composable
-private fun CashFlowChart() {
+private fun CashFlowChart(
+    dailyCashFlow: List<DailyCashFlow>
+) {
+    val incomeColor = MaterialTheme.colorScheme.onSecondary
+    val expenseColor = MaterialTheme.colorScheme.tertiary
+    val gridColor = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.2f)
+
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
@@ -369,93 +428,57 @@ private fun CashFlowChart() {
             val y = chartHeight * i / 3f
 
             drawLine(
-                color = Color(0x33FFFFFF),
+                color = gridColor,
                 start = Offset(0f, y),
                 end = Offset(chartWidth, y),
                 strokeWidth = 1.dp.toPx()
             )
         }
 
-        val incomePath = Path().apply {
-            moveTo(0f, chartHeight * 0.72f)
+        val maxAmount = dailyCashFlow
+            .maxOfOrNull { maxOf(it.income, it.expense) }
+            ?.takeIf { it > 0L }
+            ?: return@Canvas
+        if (dailyCashFlow.size < 2) return@Canvas
 
-            cubicTo(
-                chartWidth * 0.10f, chartHeight * 0.68f,
-                chartWidth * 0.12f, chartHeight * 0.30f,
-                chartWidth * 0.25f, chartHeight * 0.38f
-            )
+        fun chartPoint(index: Int, amount: Long): Offset {
+            val x = chartWidth * index / (dailyCashFlow.size - 1)
+            val normalized = amount.toFloat() / maxAmount.toFloat()
+            val y = chartHeight * (0.9f - normalized * 0.78f)
+            return Offset(x, y)
+        }
 
-            cubicTo(
-                chartWidth * 0.38f, chartHeight * 0.48f,
-                chartWidth * 0.40f, chartHeight * 0.65f,
-                chartWidth * 0.53f, chartHeight * 0.40f
-            )
-
-            cubicTo(
-                chartWidth * 0.67f, chartHeight * 0.18f,
-                chartWidth * 0.75f, chartHeight * 0.43f,
-                chartWidth * 0.85f, chartHeight * 0.20f
-            )
-
-            cubicTo(
-                chartWidth * 0.92f, chartHeight * 0.08f,
-                chartWidth * 0.96f, chartHeight * 0.12f,
-                chartWidth, chartHeight * 0.08f
-            )
+        fun createPath(amountForDay: (DailyCashFlow) -> Long): Path {
+            val path = Path()
+            val points = dailyCashFlow.mapIndexed { index, day ->
+                chartPoint(index, amountForDay(day))
+            }
+            path.moveTo(points.first().x, points.first().y)
+            points.zipWithNext().forEach { (start, end) ->
+                val midpointX = (start.x + end.x) / 2f
+                path.cubicTo(
+                    midpointX, start.y,
+                    midpointX, end.y,
+                    end.x, end.y
+                )
+            }
+            return path
         }
 
         drawPath(
-            path = incomePath,
-            color = LightGreen,
-            style = Stroke(
-                width = 3.dp.toPx(),
-                cap = StrokeCap.Round
-            )
+            path = createPath { it.income },
+            color = incomeColor,
+            style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
         )
-
-        val expensePath = Path().apply {
-            moveTo(0f, chartHeight * 0.90f)
-
-            cubicTo(
-                chartWidth * 0.12f, chartHeight * 0.82f,
-                chartWidth * 0.15f, chartHeight * 0.70f,
-                chartWidth * 0.28f, chartHeight * 0.78f
-            )
-
-            cubicTo(
-                chartWidth * 0.40f, chartHeight * 0.85f,
-                chartWidth * 0.45f, chartHeight * 0.60f,
-                chartWidth * 0.57f, chartHeight * 0.72f
-            )
-
-            cubicTo(
-                chartWidth * 0.70f, chartHeight * 0.82f,
-                chartWidth * 0.78f, chartHeight * 0.60f,
-                chartWidth * 0.90f, chartHeight * 0.68f
-            )
-
-            lineTo(
-                chartWidth,
-                chartHeight * 0.58f
-            )
-        }
-
         drawPath(
-            path = expensePath,
-            color = AccentYellow,
-            style = Stroke(
-                width = 3.dp.toPx(),
-                cap = StrokeCap.Round
-            )
+            path = createPath { it.expense },
+            color = expenseColor,
+            style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
         )
-
         drawCircle(
-            color = LightGreen,
+            color = incomeColor,
             radius = 5.dp.toPx(),
-            center = Offset(
-                chartWidth,
-                chartHeight * 0.08f
-            )
+            center = chartPoint(dailyCashFlow.lastIndex, dailyCashFlow.last().income)
         )
     }
 }
@@ -479,7 +502,7 @@ private fun ChartLegend(
         Text(
             text = label,
             fontSize = 11.sp,
-            color = LightGreen
+            color = MaterialTheme.colorScheme.onSecondary
         )
     }
 }
@@ -488,22 +511,213 @@ private fun ChartLegend(
 @Composable
 private fun FinancialAmount(
     title: String,
-    amount: String
+    amount: String,
+    onClick: () -> Unit
 ) {
     Column(
+        modifier = Modifier.clickable(onClick = onClick),
         verticalArrangement = Arrangement.spacedBy(7.dp)
     ) {
-        Text(
-            text = title,
-            fontSize = 12.sp,
-            color = LightGreen
-        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = title,
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSecondary
+            )
+            Text(
+                text = "→",
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSecondary
+            )
+        }
 
         Text(
             text = amount,
             fontSize = 15.sp,
             fontWeight = FontWeight.Bold,
-            color = Color.White
+            color = MaterialTheme.colorScheme.onSecondary
         )
+    }
+}
+
+@Composable
+private fun DashboardSummarySections(
+    currency: String,
+    recentTransactions: List<TransactionEntity>,
+    topExpenseCategory: CategoryTransactionSummary?,
+    monthlyTransactionCount: Int,
+    monthlyBalance: Long,
+    onHistoryClick: () -> Unit,
+    onCategoriesClick: () -> Unit,
+    onStatisticsClick: () -> Unit,
+    onMonthlyReportClick: () -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+            text = "Your month at a glance",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = TextPrimary
+        )
+
+        DashboardActionCard(
+            title = "Top spending category",
+            subtitle = topExpenseCategory?.categoryName
+                ?: "No expenses this month",
+            detail = topExpenseCategory?.let {
+                CurrencyFormatter.format(it.totalAmount, currency)
+            },
+            onClick = onCategoriesClick
+        )
+
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onHistoryClick),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surface
+            ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        ) {
+            Column(
+                modifier = Modifier.padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Recent transactions",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = TextPrimary
+                    )
+                    Text(
+                        text = "See all →",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+
+                if (recentTransactions.isEmpty()) {
+                    Text(
+                        text = "No transactions yet",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextSecondary
+                    )
+                } else {
+                    recentTransactions.take(3).forEach { transaction ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(onClick = onHistoryClick),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = transaction.title,
+                                modifier = Modifier.weight(1f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = TextPrimary
+                            )
+                            Text(
+                                text = (if (transaction.type == "INCOME") "+" else "-") +
+                                    CurrencyFormatter.format(transaction.amount, currency),
+                                modifier = Modifier.padding(start = 12.dp),
+                                maxLines = 1,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (transaction.type == "INCOME") {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.error
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        DashboardActionCard(
+            title = "Financial statistics",
+            subtitle = "$monthlyTransactionCount transactions",
+            detail = "See monthly analysis",
+            onClick = onStatisticsClick
+        )
+
+        DashboardActionCard(
+            title = "Monthly Report",
+            subtitle = CurrencyFormatter.format(monthlyBalance, currency),
+            detail = "View your financial overview",
+            onClick = onMonthlyReportClick
+        )
+    }
+}
+
+@Composable
+private fun DashboardActionCard(
+    title: String,
+    subtitle: String,
+    detail: String? = null,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 18.dp, vertical = 16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (detail != null) {
+                    Text(
+                        text = detail,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+            Text(
+                text = "→",
+                modifier = Modifier.padding(start = 12.dp),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
     }
 }

@@ -20,6 +20,7 @@ import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -27,9 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-
-private val PrimaryGreen = Color(0xFF16A36A)
-private val InactiveColor = Color(0xFF9AA6A0)
+import com.example.duitify.ui.components.localizedString
 
 enum class BottomNavDestination {
     HOME,
@@ -59,11 +58,11 @@ fun FloatingBottomNavigationBar(
                 .fillMaxWidth()
                 .height(70.dp),
             shape = CircleShape,
-            color = Color.White,
+            color = MaterialTheme.colorScheme.surface,
             shadowElevation = 12.dp,
             border = BorderStroke(
                 width = 1.dp,
-                color = Color(0xFFEFF2F0)
+                color = MaterialTheme.colorScheme.outlineVariant
             )
         ) {
             Row(
@@ -92,14 +91,14 @@ fun FloatingBottomNavigationBar(
                 Box(
                     modifier = Modifier
                         .size(54.dp)
-                        .background(PrimaryGreen, CircleShape)
+                        .background(MaterialTheme.colorScheme.primary, CircleShape)
                         .clickable(onClick = onAddClick),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Add,
-                        contentDescription = "Tambah transaksi",
-                        tint = Color.White,
+                        contentDescription = localizedString("Add transaction"),
+                        tint = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.size(30.dp)
                     )
                 }
@@ -139,7 +138,11 @@ private fun NavigationItem(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = if (selected) PrimaryGreen else InactiveColor,
+            tint = if (selected) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
             modifier = Modifier.size(25.dp)
         )
     }

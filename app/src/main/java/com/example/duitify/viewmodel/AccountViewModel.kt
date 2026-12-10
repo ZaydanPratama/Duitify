@@ -4,6 +4,7 @@ package com.example.duitify.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.duitify.data.local.entity.AccountEntity
+import com.example.duitify.data.preferences.AppPreferencesDataStore
 import com.example.duitify.data.repository.AccountRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -24,8 +25,15 @@ data class AccountProfileState(
     val errorMessage: String? = null
 )
 
+data class AccountSessionOperationState(
+    val isLoading: Boolean = false,
+    val isSuccess: Boolean = false,
+    val errorMessage: String? = null
+)
+
 class AccountViewModel(
-    private val repository: AccountRepository
+    private val repository: AccountRepository,
+    private val preferencesDataStore: AppPreferencesDataStore
 ) : ViewModel() {
 
     // Data akun yang tersimpan di Room
@@ -34,6 +42,13 @@ class AccountViewModel(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = null
+        )
+
+    val isLoggedIn: StateFlow<Boolean> =
+        preferencesDataStore.sessionActive.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = false
         )
 
     // Status proses registrasi
@@ -49,6 +64,12 @@ class AccountViewModel(
 
     val profileState: StateFlow<AccountProfileState> =
         _profileState.asStateFlow()
+
+    private val _sessionOperationState =
+        MutableStateFlow(AccountSessionOperationState())
+
+    val sessionOperationState: StateFlow<AccountSessionOperationState> =
+        _sessionOperationState.asStateFlow()
 
     // Membuat akun baru
     fun register(
@@ -71,19 +92,89 @@ class AccountViewModel(
                 currency = currency
             )
 
-            _registrationState.value = result.fold(
-                onSuccess = {
-                    AccountRegistrationState(
-                        isSuccess = true
-                    )
+            if (result.isSuccess) {
+                val sessionResult =
+                    preferencesDataStore.updateSessionActive(true)
+
+                _registrationState.value = sessionResult.fold(
+                    onSuccess = {
+                        AccountRegistrationState(isSuccess = true)
+                    },
+                    onFailure = { exception ->
+                        AccountRegistrationState(
+                            errorMessage = "Akun dibuat, tetapi sesi tidak dapat disimpan. Silakan masuk kembali. ${exception.message.orEmpty()}"
+                        )
+                    }
+                )
+            } else {
+                _registrationState.value = AccountRegistrationState(
+                    errorMessage = result.exceptionOrNull()?.message
+                        ?: "Registrasi gagal. Silakan coba lagi."
+                )
+            }
+        }
+    }
+
+    fun login(email: String, password: String) {
+        if (_sessionOperationState.value.isLoading) return
+
+        viewModelScope.launch {
+            _sessionOperationState.value = AccountSessionOperationState(
+                isLoading = true
+            )
+
+            val authenticationResult = repository.authenticate(email, password)
+
+            val accountResult = authenticationResult.fold(
+                onSuccess = { account ->
+                    if (account == null) {
+                        Result.failure(
+                            IllegalArgumentException("Email atau password salah.")
+                        )
+                    } else {
+                        preferencesDataStore.updateSessionActive(true)
+                            .map { account }
+                    }
                 },
                 onFailure = { exception ->
-                    AccountRegistrationState(
+                    Result.failure(exception)
+                }
+            )
+
+            _sessionOperationState.value = accountResult.fold(
+                onSuccess = {
+                    AccountSessionOperationState(isSuccess = true)
+                },
+                onFailure = { exception ->
+                    AccountSessionOperationState(
                         errorMessage = exception.message
-                            ?: "Registrasi gagal. Silakan coba lagi."
+                            ?: "Login gagal. Silakan coba lagi."
                     )
                 }
             )
+        }
+    }
+
+    fun logout() {
+        if (_sessionOperationState.value.isLoading) return
+
+        viewModelScope.launch {
+            _sessionOperationState.value = AccountSessionOperationState(
+                isLoading = true
+            )
+
+            _sessionOperationState.value =
+                preferencesDataStore.updateSessionActive(false).fold(
+                    onSuccess = {
+                        AccountSessionOperationState(isSuccess = true)
+                    },
+                    onFailure = { exception ->
+                        AccountSessionOperationState(
+                            errorMessage = exception.message
+                                ?: "Logout gagal. Silakan coba lagi."
+                        )
+                    }
+                )
         }
     }
 
@@ -122,5 +213,9 @@ class AccountViewModel(
     // Mengatur ulang status perubahan profil
     fun resetProfileState() {
         _profileState.value = AccountProfileState()
+    }
+
+    fun resetSessionOperationState() {
+        _sessionOperationState.value = AccountSessionOperationState()
     }
 }

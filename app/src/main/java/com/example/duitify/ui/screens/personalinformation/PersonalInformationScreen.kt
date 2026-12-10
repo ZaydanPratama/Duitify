@@ -22,8 +22,10 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import com.example.duitify.ui.components.LocalizedText as Text
+import com.example.duitify.ui.components.localizedString
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,12 +37,12 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val PrimaryGreen = Color(0xFF16A36A)
-private val DarkGreen = Color(0xFF087F52)
-private val LightGreen = Color(0xFFD9F5E8)
-private val Background = Color(0xFFF8FAF9)
-private val TextPrimary = Color(0xFF172B23)
-private val TextSecondary = Color(0xFF718078)
+private val PrimaryGreen: Color @Composable get() = MaterialTheme.colorScheme.primary
+private val DarkGreen: Color @Composable get() = MaterialTheme.colorScheme.secondary
+private val LightGreen: Color @Composable get() = MaterialTheme.colorScheme.secondaryContainer
+private val Background: Color @Composable get() = MaterialTheme.colorScheme.background
+private val TextPrimary: Color @Composable get() = MaterialTheme.colorScheme.onSurface
+private val TextSecondary: Color @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
 
 @Composable
 fun PersonalInformationScreen(
@@ -72,7 +74,7 @@ fun PersonalInformationScreen(
             IconButton(onClick = onBack) {
                 Icon(
                     imageVector = Icons.Default.ArrowBack,
-                    contentDescription = "Back",
+                    contentDescription = localizedString("Back"),
                     tint = TextPrimary
                 )
             }
@@ -116,7 +118,7 @@ fun PersonalInformationScreen(
                             ?.uppercase() ?: "U",
                         fontSize = 32.sp,
                         fontWeight = FontWeight.Bold,
-                        color = DarkGreen
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
                     )
                 }
             }
@@ -152,7 +154,7 @@ fun PersonalInformationScreen(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(
-                containerColor = Color.White
+                containerColor = MaterialTheme.colorScheme.surface
             )
         ) {
             Column(
@@ -197,7 +199,7 @@ fun PersonalInformationScreen(
                 modifier = Modifier.padding(16.dp),
                 fontSize = 12.sp,
                 lineHeight = 19.sp,
-                color = DarkGreen
+                color = MaterialTheme.colorScheme.onSecondaryContainer
             )
         }
     }
@@ -222,7 +224,7 @@ private fun InformationItem(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = DarkGreen,
+                tint = MaterialTheme.colorScheme.onSecondaryContainer,
                 modifier = Modifier
                     .padding(11.dp)
                     .size(21.dp)
@@ -253,6 +255,6 @@ private fun InformationItem(
 @Composable
 private fun InformationDivider() {
     androidx.compose.material3.HorizontalDivider(
-        color = Color(0xFFF0F2F1)
+        color = MaterialTheme.colorScheme.surfaceVariant
     )
 }

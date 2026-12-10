@@ -21,10 +21,12 @@ import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Text
+import com.example.duitify.ui.components.LocalizedText as Text
+import com.example.duitify.ui.components.localizedString
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -43,15 +45,15 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val PrimaryGreen = Color(0xFF16A36A)
-private val DarkGreen = Color(0xFF087F52)
-private val LightGreen = Color(0xFFD9F5E8)
-private val BackgroundColor = Color(0xFFF8FAF9)
-private val TextPrimary = Color(0xFF172B23)
-private val TextSecondary = Color(0xFF718078)
-private val ExpenseRed = Color(0xFFE05252)
-private val LightRed = Color(0xFFFFE3E3)
-private val BorderColor = Color(0xFFE5ECE8)
+private val PrimaryGreen: Color @Composable get() = MaterialTheme.colorScheme.primary
+private val DarkGreen: Color @Composable get() = MaterialTheme.colorScheme.secondary
+private val LightGreen: Color @Composable get() = MaterialTheme.colorScheme.secondaryContainer
+private val BackgroundColor: Color @Composable get() = MaterialTheme.colorScheme.background
+private val TextPrimary: Color @Composable get() = MaterialTheme.colorScheme.onSurface
+private val TextSecondary: Color @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
+private val ExpenseRed: Color @Composable get() = MaterialTheme.colorScheme.error
+private val LightRed: Color @Composable get() = MaterialTheme.colorScheme.errorContainer
+private val BorderColor: Color @Composable get() = MaterialTheme.colorScheme.outlineVariant
 
 private enum class HistoryFilter(val label: String) {
     ALL("Semua"),
@@ -162,8 +164,8 @@ fun HistoryScreen(
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = PrimaryGreen,
                 unfocusedBorderColor = BorderColor,
-                focusedContainerColor = Color.White,
-                unfocusedContainerColor = Color.White
+                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surface
             )
         )
 
@@ -250,7 +252,7 @@ private fun SummaryCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(
-            containerColor = Color.White
+            containerColor = MaterialTheme.colorScheme.surface
         ),
         elevation = CardDefaults.cardElevation(
             defaultElevation = 2.dp
@@ -320,7 +322,7 @@ private fun ManageCategoriesCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = Color.White
+            containerColor = MaterialTheme.colorScheme.surface
         ),
         elevation = CardDefaults.cardElevation(
             defaultElevation = 1.dp
@@ -342,7 +344,7 @@ private fun ManageCategoriesCard(
                 Icon(
                     imageVector = Icons.Outlined.Category,
                     contentDescription = null,
-                    tint = DarkGreen,
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
                     modifier = Modifier.size(23.dp)
                 )
             }
@@ -367,7 +369,7 @@ private fun ManageCategoriesCard(
 
             Icon(
                 imageVector = Icons.Outlined.ChevronRight,
-                contentDescription = "Buka kategori",
+                contentDescription = localizedString("Open categories"),
                 tint = TextSecondary
             )
         }
@@ -386,7 +388,7 @@ private fun FilterChip(
         onClick = onClick,
         modifier = modifier.height(40.dp),
         shape = RoundedCornerShape(12.dp),
-        color = if (selected) PrimaryGreen else Color.White,
+        color = if (selected) PrimaryGreen else MaterialTheme.colorScheme.surface,
         border = if (selected) null else androidx.compose.foundation.BorderStroke(
             1.dp,
             BorderColor
@@ -399,7 +401,11 @@ private fun FilterChip(
                 text = label,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = if (selected) Color.White else TextSecondary
+                color = if (selected) {
+                    MaterialTheme.colorScheme.onPrimary
+                } else {
+                    TextSecondary
+                }
             )
         }
     }
@@ -431,7 +437,7 @@ private fun TransactionHistoryItem(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
-            containerColor = Color.White
+            containerColor = MaterialTheme.colorScheme.surface
         ),
         elevation = CardDefaults.cardElevation(
             defaultElevation = 1.dp

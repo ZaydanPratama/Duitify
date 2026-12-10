@@ -26,7 +26,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import com.example.duitify.ui.components.LocalizedText as Text
+import com.example.duitify.ui.components.localizedString
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,12 +37,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.duitify.util.CurrencyFormatter
 
-private val PrimaryGreen = Color(0xFF16A36A)
-private val DarkGreen = Color(0xFF087F52)
-private val LightGreen = Color(0xFFD9F5E8)
-private val BackgroundColor = Color(0xFFF8FAF9)
-private val TextPrimary = Color(0xFF172B23)
-private val TextSecondary = Color(0xFF718078)
+private val PrimaryGreen: Color @Composable get() = MaterialTheme.colorScheme.primary
+private val DarkGreen: Color @Composable get() = MaterialTheme.colorScheme.secondary
+private val LightGreen: Color @Composable get() = MaterialTheme.colorScheme.secondaryContainer
+private val BackgroundColor: Color @Composable get() = MaterialTheme.colorScheme.background
+private val TextPrimary: Color @Composable get() = MaterialTheme.colorScheme.onSurface
+private val TextSecondary: Color @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
 
 @Composable
 fun CurrencyInformationScreen(
@@ -88,7 +89,7 @@ fun CurrencyInformationScreen(
                 IconButton(onClick = onBack) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
+                        contentDescription = localizedString("Back"),
                         tint = TextPrimary
                     )
                 }
@@ -123,7 +124,7 @@ fun CurrencyInformationScreen(
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.2.sp,
-                        color = DarkGreen
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
                     )
 
                     Spacer(modifier = Modifier.height(20.dp))
@@ -139,7 +140,7 @@ fun CurrencyInformationScreen(
                         text = currencyCode,
                         fontSize = 32.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = DarkGreen
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
                     )
 
                     Spacer(modifier = Modifier.height(4.dp))
@@ -178,7 +179,7 @@ fun CurrencyInformationScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = Color.White
+                    containerColor = MaterialTheme.colorScheme.surface
                 ),
                 elevation = CardDefaults.cardElevation(
                     defaultElevation = 0.dp
@@ -188,34 +189,34 @@ fun CurrencyInformationScreen(
                     modifier = Modifier.padding(horizontal = 18.dp)
                 ) {
                     CurrencyDetailItem(
-                        label = "Currency Code",
+                        label = localizedString("Currency Code"),
                         value = currencyCode
                     )
 
                     HorizontalDivider(
-                        color = Color(0xFFF0F2F1)
+                        color = MaterialTheme.colorScheme.surfaceVariant
                     )
 
                     CurrencyDetailItem(
-                        label = "Currency Name",
+                        label = localizedString("Currency Name"),
                         value = currencyName
                     )
 
                     HorizontalDivider(
-                        color = Color(0xFFF0F2F1)
+                        color = MaterialTheme.colorScheme.surfaceVariant
                     )
 
                     CurrencyDetailItem(
-                        label = "Symbol",
+                        label = localizedString("Symbol"),
                         value = currencySymbol
                     )
 
                     HorizontalDivider(
-                        color = Color(0xFFF0F2F1)
+                        color = MaterialTheme.colorScheme.surfaceVariant
                     )
 
                     CurrencyDetailItem(
-                        label = "Example Format",
+                        label = localizedString("Example Format"),
                         value = exampleAmount
                     )
                 }
@@ -228,7 +229,7 @@ fun CurrencyInformationScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = Color.White
+                    containerColor = MaterialTheme.colorScheme.surface
                 ),
                 elevation = CardDefaults.cardElevation(
                     defaultElevation = 0.dp
@@ -251,7 +252,7 @@ fun CurrencyInformationScreen(
                         Icon(
                             imageVector = Icons.Default.Lock,
                             contentDescription = null,
-                            tint = DarkGreen,
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
                             modifier = Modifier.size(20.dp)
                         )
                     }

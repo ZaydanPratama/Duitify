@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ChevronRight
@@ -26,13 +28,21 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import com.example.duitify.ui.components.LocalizedText as Text
+import com.example.duitify.ui.components.localizedString
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,14 +52,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val ProfileGreen = Color(0xFF16A36A)
-private val ProfileDarkGreen = Color(0xFF087F52)
-private val ProfileLightGreen = Color(0xFFD9F5E8)
-private val ProfileBackground = Color(0xFFF8FAF9)
-private val ProfileText = Color(0xFF172B23)
-private val ProfileSecondary = Color(0xFF718078)
-private val ProfileRed = Color(0xFFE05252)
-private val ProfileLightRed = Color(0xFFFFE3E3)
+private val ProfileGreen: Color @Composable get() = MaterialTheme.colorScheme.primary
+private val ProfileDarkGreen: Color @Composable get() = MaterialTheme.colorScheme.secondary
+private val ProfileLightGreen: Color @Composable get() = MaterialTheme.colorScheme.secondaryContainer
+private val ProfileBackground: Color @Composable get() = MaterialTheme.colorScheme.background
+private val ProfileText: Color @Composable get() = MaterialTheme.colorScheme.onSurface
+private val ProfileSecondary: Color @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
+private val ProfileRed: Color @Composable get() = MaterialTheme.colorScheme.error
+private val ProfileLightRed: Color @Composable get() = MaterialTheme.colorScheme.errorContainer
 
 @Composable
 fun ProfileScreen(
@@ -62,12 +72,16 @@ fun ProfileScreen(
     onPersonalInformation: () -> Unit,
     onPreferences: () -> Unit,
     onCurrencyInformation: () -> Unit,
+    onLogin: () -> Unit,
     onAbout: () -> Unit,
     onLogout: () -> Unit
 ) {
+    var showLogoutConfirmation by remember { mutableStateOf(false) }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .background(ProfileBackground)
             .padding(horizontal = 20.dp)
     ) {
@@ -94,7 +108,7 @@ fun ProfileScreen(
 
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
                 .padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
@@ -108,21 +122,62 @@ fun ProfileScreen(
                     onPreferences = onPreferences,
                     onCurrencyInformation = onCurrencyInformation,
                     onAbout = onAbout,
-                    onLogout = onLogout
+                    onLogout = {
+                        showLogoutConfirmation = true
+                    }
                 )
             } else {
                 GuestProfile(
                     onCreateAccount = onCreateAccount,
+                    onLogin = onLogin,
                     onAbout = onAbout
                 )
             }
         }
+    }
+
+    if (isLoggedIn && showLogoutConfirmation) {
+        AlertDialog(
+            onDismissRequest = {
+                showLogoutConfirmation = false
+            },
+            title = {
+                Text("Logout")
+            },
+            text = {
+                Text("Apakah Anda yakin ingin keluar dari akun?")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showLogoutConfirmation = false
+                        onLogout()
+                    }
+                ) {
+                    Text(
+                        text = "Logout",
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showLogoutConfirmation = false
+                    }
+                ) {
+                    Text("Cancel")
+                }
+            },
+            containerColor = MaterialTheme.colorScheme.surface
+        )
     }
 }
 
 @Composable
 private fun GuestProfile(
     onCreateAccount: () -> Unit,
+    onLogin: () -> Unit,
     onAbout: () -> Unit
 ) {
     Column(
@@ -133,7 +188,7 @@ private fun GuestProfile(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(
-                containerColor = Color.White
+                containerColor = MaterialTheme.colorScheme.surface
             )
         ) {
             Column(
@@ -145,13 +200,13 @@ private fun GuestProfile(
                 Surface(
                     modifier = Modifier.size(86.dp),
                     shape = CircleShape,
-                    color = ProfileLightGreen
+                    color = MaterialTheme.colorScheme.secondaryContainer
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Default.Person,
                             contentDescription = null,
-                            tint = ProfileDarkGreen,
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
                             modifier = Modifier.size(42.dp)
                         )
                     }
@@ -226,7 +281,7 @@ private fun GuestProfile(
                     text = "Why create an account?",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
-                    color = ProfileDarkGreen
+                    color = MaterialTheme.colorScheme.onSecondaryContainer
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -238,6 +293,18 @@ private fun GuestProfile(
         }
 
         SettingsSection(title = "More") {
+            SettingsItem(
+                icon = Icons.Default.Person,
+                title = "Log in",
+                subtitle = "Access your existing account",
+                onClick = onLogin
+            )
+
+            HorizontalDivider(
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
+
             SettingsItem(
                 icon = Icons.Default.Info,
                 title = "About Duitify",
@@ -280,7 +347,7 @@ private fun LoggedInProfile(
                 Surface(
                     modifier = Modifier.size(66.dp),
                     shape = CircleShape,
-                    color = Color.White.copy(alpha = 0.18f)
+                    color = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.18f)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
@@ -288,7 +355,7 @@ private fun LoggedInProfile(
                                 ?.uppercase() ?: "U",
                             fontSize = 27.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White
+                            color = MaterialTheme.colorScheme.onSecondary
                         )
                     }
                 }
@@ -300,7 +367,7 @@ private fun LoggedInProfile(
                         text = userName.ifBlank { "Duitify User" },
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = MaterialTheme.colorScheme.onSecondary
                     )
 
                     Spacer(modifier = Modifier.height(4.dp))
@@ -308,7 +375,7 @@ private fun LoggedInProfile(
                     Text(
                         text = userEmail,
                         fontSize = 11.sp,
-                        color = Color.White.copy(alpha = 0.8f)
+                        color = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.8f)
                     )
 
                     Spacer(modifier = Modifier.height(7.dp))
@@ -317,15 +384,15 @@ private fun LoggedInProfile(
                         text = "Duitify Member",
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Medium,
-                        color = ProfileLightGreen
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
                     )
                 }
 
                 IconButton(onClick = onEditProfile) {
                     Icon(
                         imageVector = Icons.Default.Edit,
-                        contentDescription = "Edit profile",
-                        tint = Color.White
+                        contentDescription = localizedString("Edit Profile"),
+                        tint = MaterialTheme.colorScheme.onSecondary
                     )
                 }
             }
@@ -340,7 +407,7 @@ private fun LoggedInProfile(
             )
 
             HorizontalDivider(
-                color = Color(0xFFF0F2F1),
+                color = MaterialTheme.colorScheme.surfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp)
             )
 
@@ -365,7 +432,7 @@ private fun LoggedInProfile(
             SettingsItem(
                 icon = Icons.Default.Info,
                 title = "About Duitify",
-                subtitle = "Version 1.0 • Learn about Duitify",
+                subtitle = "Version and developer information",
                 onClick = onAbout
             )
         }
@@ -374,7 +441,7 @@ private fun LoggedInProfile(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
             colors = CardDefaults.cardColors(
-                containerColor = Color.White
+                containerColor = MaterialTheme.colorScheme.surface
             )
         ) {
             Row(
@@ -436,7 +503,7 @@ private fun SettingsSection(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
             colors = CardDefaults.cardColors(
-                containerColor = Color.White
+                containerColor = MaterialTheme.colorScheme.surface
             )
         ) {
             Column {
@@ -467,7 +534,7 @@ private fun SettingsItem(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = ProfileDarkGreen,
+                tint = MaterialTheme.colorScheme.onSecondaryContainer,
                 modifier = Modifier
                     .padding(10.dp)
                     .size(21.dp)
@@ -510,7 +577,7 @@ private fun BenefitItem(text: String) {
     ) {
         Surface(
             shape = CircleShape,
-            color = ProfileDarkGreen
+            color = MaterialTheme.colorScheme.onSecondaryContainer
         ) {
             Box(modifier = Modifier.size(6.dp))
         }
@@ -520,7 +587,7 @@ private fun BenefitItem(text: String) {
         Text(
             text = text,
             fontSize = 12.sp,
-            color = ProfileDarkGreen
+            color = MaterialTheme.colorScheme.primary
         )
     }
 }

@@ -25,9 +25,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import com.example.duitify.ui.components.LocalizedText as Text
+import com.example.duitify.ui.components.localizedString
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -43,16 +45,20 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.duitify.data.local.entity.CategoryEntity
 import com.example.duitify.data.local.entity.TransactionEntity
 import com.example.duitify.ui.components.BottomNavDestination
 import com.example.duitify.ui.components.FloatingBottomNavigationBar
+import com.example.duitify.ui.screens.about.AboutScreen
 import com.example.duitify.ui.screens.categories.CategoryScreen
 import com.example.duitify.ui.screens.currency.CurrencyInformationScreen
 import com.example.duitify.ui.screens.dashboard.DashboardScreen
 import com.example.duitify.ui.screens.editprofile.EditProfileScreen
 import com.example.duitify.ui.screens.history.HistoryScreen
 import com.example.duitify.ui.screens.profile.ProfileScreen
+import com.example.duitify.ui.screens.profile.LoginScreen
 import com.example.duitify.ui.screens.profile.RegisterScreen
 import com.example.duitify.ui.screens.personalinformation.PersonalInformationScreen
 import com.example.duitify.ui.screens.preferences.AppPreferencesScreen
@@ -64,7 +70,10 @@ import com.example.duitify.ui.screens.transaction.EditTransactionDraft
 import com.example.duitify.ui.screens.transaction.TransactionDetailScreen
 import com.example.duitify.ui.screens.transaction.TransactionDraft
 import com.example.duitify.ui.screens.transaction.TransactionType
+import com.example.duitify.ui.theme.ProvideAppLanguage
 import com.example.duitify.ui.theme.DuitifyTheme
+import com.example.duitify.ui.theme.ExpenseRed
+import com.example.duitify.ui.theme.IncomeGreen
 import com.example.duitify.viewmodel.AccountViewModel
 import com.example.duitify.viewmodel.AppPreferencesViewModel
 import com.example.duitify.viewmodel.CategoryViewModel
@@ -74,9 +83,6 @@ import com.example.duitify.viewmodel.StatisticsViewModel
 import com.example.duitify.viewmodel.TransactionViewModel
 import kotlinx.coroutines.delay
 
-private val SuccessGreen = Color(0xFF16A36A)
-private val SuccessRed = Color(0xFFE05252)
-
 private enum class DuitifyScreen {
     HOME,
     HISTORY,
@@ -84,6 +90,8 @@ private enum class DuitifyScreen {
     MONTHLY_REPORT,
     PROFILE,
     REGISTER,
+    LOGIN,
+    ABOUT,
     CATEGORIES,
     DETAIL,
     EDIT,
@@ -139,9 +147,11 @@ fun DuitifyApp() {
     )
 
     // DATA AKUN
-    val account by accountViewModel.account.collectAsState()
+    val account by accountViewModel.account.collectAsStateWithLifecycle()
     val registrationState by accountViewModel.registrationState.collectAsState()
     val profileState by accountViewModel.profileState.collectAsState()
+    val isLoggedIn by accountViewModel.isLoggedIn.collectAsStateWithLifecycle()
+    val sessionOperationState by accountViewModel.sessionOperationState.collectAsState()
 
     // DATA APP PREFERENCES
     val appPreferences by appPreferencesViewModel.preferences.collectAsState()
@@ -150,13 +160,21 @@ fun DuitifyApp() {
     val accountCurrency = account?.currency ?: "IDR"
 
     // DATA DASHBOARD
-    val monthlyIncome by transactionViewModel.monthlyIncome.collectAsState()
-    val monthlyExpense by transactionViewModel.monthlyExpense.collectAsState()
+    val monthlyIncome by transactionViewModel.monthlyIncome
+        .collectAsStateWithLifecycle()
+    val monthlyExpense by transactionViewModel.monthlyExpense
+        .collectAsStateWithLifecycle()
+    val dashboardMonthSummary by transactionViewModel.dashboardMonthSummary
+        .collectAsStateWithLifecycle()
     val allTimeIncome by transactionViewModel.allTimeIncome.collectAsState()
     val allTimeExpense by transactionViewModel.allTimeExpense.collectAsState()
 
     // DATA TRANSAKSI DAN KATEGORI
     val transactions by transactionViewModel.transactions.collectAsState()
+    val recentTransactions by transactionViewModel.recentTransactions
+        .collectAsStateWithLifecycle()
+    val weeklyCashFlow by transactionViewModel.weeklyCashFlow
+        .collectAsStateWithLifecycle()
     val categories by categoryViewModel.categories.collectAsState()
 
     // DATA STATISTICS
@@ -164,11 +182,12 @@ fun DuitifyApp() {
     val statisticsFilter by statisticsViewModel.filter.collectAsState()
     val statisticsSummary by statisticsViewModel.summary.collectAsState()
     val statisticsTransactions by statisticsViewModel.transactions.collectAsState()
-    val monthlySummaries by statisticsViewModel.monthlySummaries.collectAsState()
+    val monthlySummaries by statisticsViewModel.monthlySummaries
+        .collectAsStateWithLifecycle()
     val categorySummaries by statisticsViewModel.categorySummaries.collectAsState()
 
     // DATA MONTHLY REPORT
-    val monthlyReport by monthlyReportViewModel.report.collectAsState()
+    val monthlyReport by monthlyReportViewModel.report.collectAsStateWithLifecycle()
 
     // KATEGORI BERDASARKAN JENIS TRANSAKSI
     val incomeCategories = categories
@@ -186,6 +205,14 @@ fun DuitifyApp() {
 
     var currentScreen by remember {
         mutableStateOf(DuitifyScreen.HOME)
+    }
+
+    var categoriesReturnScreen by remember {
+        mutableStateOf(DuitifyScreen.HISTORY)
+    }
+
+    var monthlyReportReturnScreen by remember {
+        mutableStateOf(DuitifyScreen.STATISTICS)
     }
 
     var selectedTransaction by remember {
@@ -224,7 +251,7 @@ fun DuitifyApp() {
             registrationState.isSuccess -> {
                 Toast.makeText(
                     context,
-                    "Akun berhasil dibuat!",
+                    localizedString("Akun berhasil dibuat!", appPreferences.language),
                     Toast.LENGTH_SHORT
                 ).show()
 
@@ -237,7 +264,7 @@ fun DuitifyApp() {
             registrationState.errorMessage != null -> {
                 Toast.makeText(
                     context,
-                    registrationState.errorMessage,
+                    localizedString(registrationState.errorMessage ?: "", appPreferences.language),
                     Toast.LENGTH_LONG
                 ).show()
 
@@ -252,7 +279,7 @@ fun DuitifyApp() {
             profileState.isSuccess -> {
                 Toast.makeText(
                     context,
-                    "Profil berhasil diperbarui!",
+                    localizedString("Profil berhasil diperbarui!", appPreferences.language),
                     Toast.LENGTH_SHORT
                 ).show()
             }
@@ -260,10 +287,45 @@ fun DuitifyApp() {
             profileState.errorMessage != null -> {
                 Toast.makeText(
                     context,
-                    profileState.errorMessage,
+                    localizedString(profileState.errorMessage ?: "", appPreferences.language),
                     Toast.LENGTH_LONG
                 ).show()
             }
+        }
+    }
+
+    LaunchedEffect(sessionOperationState) {
+        when {
+            sessionOperationState.isSuccess -> {
+                currentScreen = DuitifyScreen.PROFILE
+                selectedDestination = BottomNavDestination.PROFILE
+                accountViewModel.resetSessionOperationState()
+            }
+
+            sessionOperationState.errorMessage != null -> {
+                if (currentScreen != DuitifyScreen.LOGIN) {
+                    Toast.makeText(
+                        context,
+                        localizedString(sessionOperationState.errorMessage ?: "", appPreferences.language),
+                        Toast.LENGTH_LONG
+                    ).show()
+                    accountViewModel.resetSessionOperationState()
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(isLoggedIn) {
+        if (
+            !isLoggedIn &&
+            currentScreen in listOf(
+                DuitifyScreen.EDIT_PROFILE,
+                DuitifyScreen.PERSONAL_INFORMATION,
+                DuitifyScreen.CURRENCY_INFORMATION
+            )
+        ) {
+            currentScreen = DuitifyScreen.PROFILE
+            selectedDestination = BottomNavDestination.PROFILE
         }
     }
 
@@ -288,9 +350,9 @@ fun DuitifyApp() {
     val successColor = if (
         successType == TransactionType.INCOME
     ) {
-        SuccessGreen
+        IncomeGreen
     } else {
-        SuccessRed
+        ExpenseRed
     }
 
     val screenBlurred = showAddTransaction || showSuccess
@@ -306,6 +368,9 @@ fun DuitifyApp() {
     DuitifyTheme(
         themeMode = appPreferences.themeMode
     ) {
+        ProvideAppLanguage(
+            language = appPreferences.language
+        ) {
         Box(Modifier.fillMaxSize()) {
 
             Scaffold(
@@ -380,7 +445,29 @@ fun DuitifyApp() {
                                     monthlyExpense = monthlyExpense,
                                     allTimeIncome = allTimeIncome,
                                     allTimeExpense = allTimeExpense,
-                                    currency = accountCurrency
+                                    currency = accountCurrency,
+                                    userName = account?.name
+                                        ?.takeIf { isLoggedIn && it.isNotBlank() }
+                                        ?: "Guest",
+                                    recentTransactions = recentTransactions,
+                                    weeklyCashFlow = weeklyCashFlow,
+                                    dashboardMonthSummary = dashboardMonthSummary,
+                                    onHistoryClick = {
+                                        selectedDestination = BottomNavDestination.HISTORY
+                                        currentScreen = DuitifyScreen.HISTORY
+                                    },
+                                    onCategoriesClick = {
+                                        categoriesReturnScreen = DuitifyScreen.HOME
+                                        currentScreen = DuitifyScreen.CATEGORIES
+                                    },
+                                    onStatisticsClick = {
+                                        selectedDestination = BottomNavDestination.STATISTICS
+                                        currentScreen = DuitifyScreen.STATISTICS
+                                    },
+                                    onMonthlyReportClick = {
+                                        monthlyReportReturnScreen = DuitifyScreen.HOME
+                                        currentScreen = DuitifyScreen.MONTHLY_REPORT
+                                    }
                                 )
                             }
 
@@ -390,6 +477,7 @@ fun DuitifyApp() {
                                     transactions = transactions,
                                     currency = accountCurrency,
                                     onManageCategories = {
+                                        categoriesReturnScreen = DuitifyScreen.HISTORY
                                         currentScreen = DuitifyScreen.CATEGORIES
                                     },
                                     onTransactionClick = { transaction ->
@@ -443,6 +531,7 @@ fun DuitifyApp() {
                                     },
 
                                     onMonthlyReportClick = {
+                                        monthlyReportReturnScreen = DuitifyScreen.STATISTICS
                                         currentScreen = DuitifyScreen.MONTHLY_REPORT
                                     }
                                 )
@@ -454,7 +543,7 @@ fun DuitifyApp() {
                                     report = monthlyReport,
                                     currency = accountCurrency,
                                     onBack = {
-                                        currentScreen = DuitifyScreen.STATISTICS
+                                        currentScreen = monthlyReportReturnScreen
                                     },
                                     onPreviousMonth = {
                                         monthlyReportViewModel.goToPreviousMonth()
@@ -468,7 +557,7 @@ fun DuitifyApp() {
                             // PROFILE
                             DuitifyScreen.PROFILE -> {
                                 ProfileScreen(
-                                    isLoggedIn = account != null,
+                                    isLoggedIn = isLoggedIn,
                                     userName = account?.name.orEmpty(),
                                     userEmail = account?.email.orEmpty(),
                                     currency = accountCurrency,
@@ -495,20 +584,41 @@ fun DuitifyApp() {
                                         currentScreen = DuitifyScreen.CURRENCY_INFORMATION
                                     },
 
+                                    onLogin = {
+                                        accountViewModel.resetSessionOperationState()
+                                        currentScreen = DuitifyScreen.LOGIN
+                                    },
+
                                     onAbout = {
-                                        Toast.makeText(
-                                            context,
-                                            "About Duitify akan segera dibuat.",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
+                                        currentScreen = DuitifyScreen.ABOUT
                                     },
 
                                     onLogout = {
-                                        Toast.makeText(
-                                            context,
-                                            "Fitur keluar akun belum tersedia.",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
+                                        accountViewModel.logout()
+                                    }
+                                )
+                            }
+
+                            // LOGIN
+                            DuitifyScreen.LOGIN -> {
+                                LoginScreen(
+                                    isLoading = sessionOperationState.isLoading,
+                                    errorMessage = sessionOperationState.errorMessage,
+                                    onBack = {
+                                        accountViewModel.resetSessionOperationState()
+                                        currentScreen = DuitifyScreen.PROFILE
+                                    },
+                                    onLogin = { email, password ->
+                                        accountViewModel.login(email, password)
+                                    }
+                                )
+                            }
+
+                            // ABOUT
+                            DuitifyScreen.ABOUT -> {
+                                AboutScreen(
+                                    onBack = {
+                                        currentScreen = DuitifyScreen.PROFILE
                                     }
                                 )
                             }
@@ -538,7 +648,7 @@ fun DuitifyApp() {
                                     transactions = transactions,
                                     currency = accountCurrency,
                                     onBack = {
-                                        currentScreen = DuitifyScreen.HISTORY
+                                        currentScreen = categoriesReturnScreen
                                     }
                                 )
                             }
@@ -568,7 +678,10 @@ fun DuitifyApp() {
 
                                                     Toast.makeText(
                                                         context,
-                                                        "Transaksi berhasil dihapus.",
+                                                        localizedString(
+                                                            "Transaksi berhasil dihapus.",
+                                                            appPreferences.language
+                                                        ),
                                                         Toast.LENGTH_SHORT
                                                     ).show()
 
@@ -664,7 +777,7 @@ fun DuitifyApp() {
                             DuitifyScreen.EDIT_PROFILE -> {
                                 val currentAccount = account
 
-                                if (currentAccount != null) {
+                                if (isLoggedIn && currentAccount != null) {
                                     EditProfileScreen(
                                         userName = currentAccount.name,
                                         userEmail = currentAccount.email,
@@ -694,7 +807,7 @@ fun DuitifyApp() {
                             DuitifyScreen.PERSONAL_INFORMATION -> {
                                 val currentAccount = account
 
-                                if (currentAccount != null) {
+                                if (isLoggedIn && currentAccount != null) {
                                     PersonalInformationScreen(
                                         userName = currentAccount.name,
                                         userEmail = currentAccount.email,
@@ -710,7 +823,7 @@ fun DuitifyApp() {
 
                             // CURRENCY INFORMATION
                             DuitifyScreen.CURRENCY_INFORMATION -> {
-                                if (account != null) {
+                                if (isLoggedIn && account != null) {
                                     CurrencyInformationScreen(
                                         currency = accountCurrency,
                                         onBack = {
@@ -726,10 +839,15 @@ fun DuitifyApp() {
                             DuitifyScreen.APP_PREFERENCES -> {
                                 AppPreferencesScreen(
                                     themeMode = appPreferences.themeMode,
+                                    language = appPreferences.language,
                                     notificationsEnabled = appPreferences.notificationsEnabled,
 
                                     onThemeChange = { themeMode ->
                                         appPreferencesViewModel.updateThemeMode(themeMode)
+                                    },
+
+                                    onLanguageChange = { language ->
+                                        appPreferencesViewModel.updateLanguage(language)
                                     },
 
                                     onNotificationsChange = { enabled ->
@@ -741,6 +859,7 @@ fun DuitifyApp() {
                                     }
                                 )
                             }
+                        }
                         }
                     }
                 }
@@ -754,8 +873,54 @@ fun DuitifyApp() {
             ) {
                 AddTransactionModal(
                     currency = accountCurrency,
+                    storedCategories = categories,
                     onDismiss = {
                         showAddTransaction = false
+                    },
+                    onCreateCategory = { category, onResult ->
+                        categoryViewModel.insertCategory(category) { result ->
+                            onResult(result)
+                            result.onFailure {
+                                Toast.makeText(
+                                    context,
+                                    localizedString(
+                                        "Failed to save category.",
+                                        appPreferences.language
+                                    ),
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                        }
+                    },
+                    onUpdateCategory = { category, onResult ->
+                        categoryViewModel.updateCategory(category) { result ->
+                            onResult(result)
+                            result.onFailure {
+                                Toast.makeText(
+                                    context,
+                                    localizedString(
+                                        "Failed to update category.",
+                                        appPreferences.language
+                                    ),
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                        }
+                    },
+                    onDeleteCategory = { category, onResult ->
+                        categoryViewModel.deleteCategory(category) { result ->
+                            onResult(result)
+                            result.onFailure {
+                                Toast.makeText(
+                                    context,
+                                    localizedString(
+                                        "Failed to delete category. It may be in use by existing transactions.",
+                                        appPreferences.language
+                                    ),
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                        }
                     },
                     onSave = { transaction: TransactionDraft ->
 
@@ -828,7 +993,7 @@ fun DuitifyApp() {
                             Surface(
                                 modifier = Modifier.size(88.dp),
                                 shape = CircleShape,
-                                color = Color.White,
+                                color = MaterialTheme.colorScheme.surface,
                                 shadowElevation = 12.dp
                             ) {
                                 Box(
@@ -836,7 +1001,10 @@ fun DuitifyApp() {
                                 ) {
                                     Icon(
                                         imageVector = Icons.Filled.Check,
-                                        contentDescription = "Berhasil",
+                                        contentDescription = localizedString(
+                                            "Success",
+                                            appPreferences.language
+                                        ),
                                         tint = successColor,
                                         modifier = Modifier.size(54.dp)
                                     )

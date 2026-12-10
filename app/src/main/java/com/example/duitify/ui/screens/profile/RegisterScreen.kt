@@ -36,7 +36,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Text
+import com.example.duitify.ui.components.LocalizedText as Text
+import com.example.duitify.ui.components.localizedString
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,13 +55,13 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val RegisterGreen = Color(0xFF16A36A)
-private val RegisterDarkGreen = Color(0xFF087F52)
-private val RegisterBackground = Color(0xFFF8FAF9)
-private val RegisterText = Color(0xFF172B23)
-private val RegisterSecondary = Color(0xFF718078)
-private val RegisterBorder = Color(0xFFE3EAE6)
-private val RegisterRed = Color(0xFFE05252)
+private val RegisterGreen: Color @Composable get() = MaterialTheme.colorScheme.primary
+private val RegisterDarkGreen: Color @Composable get() = MaterialTheme.colorScheme.secondary
+private val RegisterBackground: Color @Composable get() = MaterialTheme.colorScheme.background
+private val RegisterText: Color @Composable get() = MaterialTheme.colorScheme.onSurface
+private val RegisterSecondary: Color @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
+private val RegisterBorder: Color @Composable get() = MaterialTheme.colorScheme.outlineVariant
+private val RegisterRed: Color @Composable get() = MaterialTheme.colorScheme.error
 
 private data class CurrencyOption(
     val code: String,
@@ -166,15 +167,15 @@ fun RegisterScreen(
         IconButton(
             onClick = onBack,
             modifier = Modifier
-                .size(44.dp)
-                .background(
-                    Color.White,
+            .size(44.dp)
+            .background(
+                MaterialTheme.colorScheme.surface,
                     RoundedCornerShape(14.dp)
                 )
         ) {
             Icon(
                 imageVector = Icons.Filled.ArrowBack,
-                contentDescription = "Kembali",
+                contentDescription = localizedString("Back"),
                 tint = RegisterText
             )
         }
@@ -186,7 +187,7 @@ fun RegisterScreen(
             modifier = Modifier
                 .size(58.dp)
                 .background(
-                    Color(0xFFD9F5E8),
+                    MaterialTheme.colorScheme.secondaryContainer,
                     RoundedCornerShape(18.dp)
                 ),
             contentAlignment = Alignment.Center
@@ -224,7 +225,7 @@ fun RegisterScreen(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(
-                containerColor = Color.White
+                containerColor = MaterialTheme.colorScheme.surface
             ),
             elevation = CardDefaults.cardElevation(
                 defaultElevation = 1.dp
@@ -332,7 +333,7 @@ fun RegisterScreen(
                                 } else {
                                     Icons.Filled.Visibility
                                 },
-                                contentDescription = "Tampilkan password"
+                                contentDescription = localizedString("Show password")
                             )
                         }
                     },
@@ -386,7 +387,7 @@ fun RegisterScreen(
                                 } else {
                                     Icons.Filled.Visibility
                                 },
-                                contentDescription = "Tampilkan password"
+                                contentDescription = localizedString("Show password")
                             )
                         }
                     },
@@ -438,7 +439,7 @@ fun RegisterScreen(
                         trailingIcon = {
                             Icon(
                                 Icons.Filled.KeyboardArrowDown,
-                                contentDescription = "Pilih mata uang"
+                                contentDescription = localizedString("Choose currency")
                             )
                         },
                         singleLine = true,
@@ -461,7 +462,7 @@ fun RegisterScreen(
                         },
                         modifier = Modifier
                             .fillMaxWidth(0.82f)
-                            .background(Color.White)
+                            .background(MaterialTheme.colorScheme.surface)
                     ) {
                         currencyOptions.forEach { currency ->
                             DropdownMenuItem(
@@ -532,7 +533,7 @@ fun RegisterScreen(
                     shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = RegisterGreen,
-                        contentColor = Color.White
+                        contentColor = MaterialTheme.colorScheme.onPrimary
                     )
                 ) {
                     Text(
@@ -562,7 +563,7 @@ fun RegisterScreen(
                 text = "Go Back",
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
-                color = RegisterDarkGreen,
+                color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.clickable {
                     onBack()
                 }

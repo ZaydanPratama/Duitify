@@ -37,7 +37,10 @@ class DuitifyViewModelFactory(
         return when {
 
             modelClass.isAssignableFrom(AccountViewModel::class.java) -> {
-                AccountViewModel(accountRepository) as T
+                AccountViewModel(
+                    accountRepository,
+                    preferencesDataStore
+                ) as T
             }
 
             modelClass.isAssignableFrom(CategoryViewModel::class.java) -> {

@@ -27,8 +27,10 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import com.example.duitify.ui.components.LocalizedText as Text
+import com.example.duitify.ui.components.localizedString
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -47,12 +49,12 @@ import com.example.duitify.data.local.entity.TransactionEntity
 import com.example.duitify.ui.components.getCategoryIcon
 import com.example.duitify.util.CurrencyFormatter
 
-private val CategoryGreen = Color(0xFF176B4D)
-private val LightGreen = Color(0xFFEAF5EF)
-private val ExpenseRed = Color(0xFFE05252)
-private val SoftRed = Color(0xFFFFEEEE)
-private val TextDark = Color(0xFF202820)
-private val TextGray = Color(0xFF858B87)
+private val CategoryGreen: Color @Composable get() = MaterialTheme.colorScheme.primary
+private val LightGreen: Color @Composable get() = MaterialTheme.colorScheme.secondaryContainer
+private val ExpenseRed: Color @Composable get() = MaterialTheme.colorScheme.error
+private val SoftRed: Color @Composable get() = MaterialTheme.colorScheme.errorContainer
+private val TextDark: Color @Composable get() = MaterialTheme.colorScheme.onSurface
+private val TextGray: Color @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
 
 @Composable
 fun CategoryScreen(
@@ -94,7 +96,7 @@ fun CategoryScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF8FAF8))
+            .background(MaterialTheme.colorScheme.background)
     ) {
         // HEADER
         Row(
@@ -108,13 +110,13 @@ fun CategoryScreen(
                     .size(42.dp)
                     .clickable { onBack() },
                 shape = CircleShape,
-                color = Color.White,
+                color = MaterialTheme.colorScheme.surface,
                 shadowElevation = 2.dp
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                        contentDescription = "Kembali",
+                        contentDescription = localizedString("Back"),
                         tint = TextDark
                     )
                 }
@@ -187,7 +189,7 @@ fun CategoryScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(
-                            Color(0xFFEDF1ED),
+                            MaterialTheme.colorScheme.surfaceVariant,
                             RoundedCornerShape(14.dp)
                         )
                         .padding(5.dp),
@@ -300,12 +302,12 @@ private fun CategorySummaryCard(
             ) {
                 Surface(
                     shape = RoundedCornerShape(11.dp),
-                    color = Color.White.copy(alpha = 0.15f)
+                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.15f)
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Category,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.padding(9.dp)
                     )
                 }
@@ -319,13 +321,13 @@ private fun CategorySummaryCard(
                         text = "Ringkasan Kategori",
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = MaterialTheme.colorScheme.onPrimary
                     )
 
                     Text(
                         text = "${incomeCount + expenseCount} kategori tersedia",
                         fontSize = 11.sp,
-                        color = Color.White.copy(alpha = 0.75f)
+                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.75f)
                     )
                 }
             }
@@ -362,7 +364,7 @@ private fun SummaryAmountItem(
     Column(
         modifier = modifier
             .background(
-                Color.White.copy(alpha = 0.13f),
+                MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.13f),
                 RoundedCornerShape(14.dp)
             )
             .padding(12.dp)
@@ -370,14 +372,14 @@ private fun SummaryAmountItem(
         Text(
             text = title,
             fontSize = 10.sp,
-            color = Color.White.copy(alpha = 0.8f)
+            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f)
         )
 
         Text(
             text = CurrencyFormatter.format(amount, currency),
             fontSize = 15.sp,
             fontWeight = FontWeight.Bold,
-            color = Color.White,
+            color = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier.padding(top = 7.dp)
         )
     }
@@ -396,7 +398,7 @@ private fun CategoryTypeTab(
             onClick()
         },
         shape = RoundedCornerShape(11.dp),
-        color = if (selected) Color.White else Color.Transparent,
+        color = if (selected) MaterialTheme.colorScheme.surface else Color.Transparent,
         shadowElevation = if (selected) 2.dp else 0.dp
     ) {
         Row(
@@ -449,7 +451,7 @@ private fun CategoryItemCard(
             .clickable { onClick() },
         shape = RoundedCornerShape(17.dp),
         colors = CardDefaults.cardColors(
-            containerColor = Color.White
+            containerColor = MaterialTheme.colorScheme.surface
         ),
         elevation = CardDefaults.cardElevation(
             defaultElevation = 1.dp
@@ -575,7 +577,7 @@ private fun CategoryDetailDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         shape = RoundedCornerShape(24.dp),
-        containerColor = Color.White,
+        containerColor = MaterialTheme.colorScheme.surface,
         icon = {
             Surface(
                 shape = RoundedCornerShape(15.dp),
